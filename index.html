@@ -1,0 +1,3955 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MicroEngine — IDE 2D/3D, Bloques & Hardware Simulator (100% Offline)</title>
+  <style>
+    :root {
+      --bg-app: #0b0f19;
+      --bg-panel: #131a2a;
+      --bg-elevated: #1e293b;
+      --bg-input: #090d16;
+      --border: #263349;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #06b6d4;
+      --cyan-hover: #22d3ee;
+      --emerald: #10b981;
+      --emerald-hover: #34d399;
+      --violet: #8b5cf6;
+      --violet-hover: #a78bfa;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      font-size: 13px;
+    }
+
+    button, select, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+    button { cursor: pointer; border: none; background: none; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-app); }
+    ::-webkit-scrollbar-thumb { background: #2c3b54; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f5375; }
+
+    /* Top Header */
+    .topbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; }
+    .logo-box {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
+      flex-shrink: 0;
+    }
+    .logo-inner {
+      width: 30px; height: 30px;
+      background: var(--bg-app);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title {
+      font-weight: 800; font-size: 15px;
+      background: linear-gradient(90deg, #22d3ee, #34d399, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+    }
+    .project-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      width: 140px;
+    }
+    .project-name-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+      background: var(--bg-input);
+      color: var(--text-main);
+    }
+
+    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .pill-select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+      max-width: 175px;
+    }
+    .pill-select:focus { border-color: var(--cyan); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      touch-action: manipulation;
+    }
+    .btn:hover { background: #28364d; }
+    .btn-cyan { background: rgba(6,182,212,0.16); border-color: rgba(6,182,212,0.4); color: #67e8f9; }
+    .btn-cyan:hover { background: rgba(6,182,212,0.28); }
+    .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #042f2e; font-weight: 700; }
+    .btn-emerald:hover { background: var(--emerald-hover); }
+    .btn-violet { background: linear-gradient(135deg, var(--cyan), var(--violet)); border: none; color: #fff; font-weight: 700; }
+    .btn-violet:hover { opacity: 0.92; }
+    .btn-amber { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.4); color: #fcd34d; }
+    .btn-rose { background: rgba(244,63,94,0.15); border-color: rgba(244,63,94,0.35); color: #fda4af; }
+    .btn-rose:hover { background: rgba(244,63,94,0.28); }
+
+    .metrics-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    /* Workspace Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 260px 1fr 295px;
+      min-height: calc(100vh - 53px);
+    }
+    @media (max-width: 1100px) {
+      .workspace { grid-template-columns: 1fr; }
+      .panel-left { border-right: none; border-bottom: 1px solid var(--border); max-height: 280px; }
+      .panel-right { border-left: none; border-top: 1px solid var(--border); }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .panel-left { border-right: 1px solid var(--border); }
+    .panel-right { border-left: 1px solid var(--border); overflow-y: auto; }
+    .panel-center { background: var(--bg-app); display: flex; flex-direction: column; overflow: hidden; }
+
+    .section-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: rgba(9, 13, 22, 0.45);
+    }
+
+    .scroll-box { flex: 1; overflow-y: auto; padding: 10px; }
+
+    /* Lists */
+    .list-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 9px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      text-align: left;
+      transition: 0.12s;
+    }
+    .list-item:hover { background: var(--bg-elevated); color: var(--text-main); }
+    .list-item.active {
+      background: rgba(6, 182, 212, 0.14);
+      border-color: rgba(6, 182, 212, 0.4);
+      color: #67e8f9;
+      font-weight: 600;
+    }
+
+    .tag-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    /* Center Tabs */
+    .center-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-strip { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: 0.15s;
+      touch-action: manipulation;
+    }
+    .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.04); }
+    .tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--cyan-hover);
+      box-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.35);
+    }
+
+    .tab-content {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      overflow: auto;
+    }
+    .tab-content.active { display: flex; }
+
+    /* PCB Hardware Viewport */
+    .viewport-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background-image: radial-gradient(#1e293b 1px, transparent 1px);
+      background-size: 18px 18px;
+      position: relative;
+      min-height: 300px;
+    }
+    .pcb-module {
+      background:
+        radial-gradient(circle at 10px 10px, #eab308 3px, #0b0f19 4px, transparent 5px),
+        radial-gradient(circle at calc(100% - 10px) 10px, #eab308 3px, #0b0f19 4px, transparent 5px),
+        radial-gradient(circle at 10px calc(100% - 10px), #eab308 3px, #0b0f19 4px, transparent 5px),
+        radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #eab308 3px, #0b0f19 4px, transparent 5px),
+        linear-gradient(145deg, #064e3b 0%, #022c22 100%);
+      border: 2px solid #059669;
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255,255,255,0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 100%;
+    }
+    .pcb-module.retro-dmg {
+      background: linear-gradient(145deg, #475569 0%, #1e293b 100%);
+      border-color: #64748b;
+    }
+    .pcb-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #a7f3d0;
+      margin-bottom: 8px;
+      padding: 0 6px;
+    }
+    .screen-bezel {
+      background: #030508;
+      padding: 8px;
+      border-radius: 10px;
+      border: 2px solid #1e293b;
+      position: relative;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.9);
+      max-width: 100%;
+    }
+    canvas.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+      max-width: 100%;
+      height: auto;
+      touch-action: none;
+    }
+    .pcb-pins {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .solder-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: #fde68a;
+    }
+    .solder-pin::before {
+      content: "";
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fef08a 25%, #b45309 80%);
+      border: 1px solid #090d16;
+      margin-bottom: 2px;
+    }
+
+    /* Pixel Art & Tilemap Editors */
+    .editor-workspace {
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 32px);
+      gap: 6px;
+    }
+    .swatch {
+      width: 32px; height: 32px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      transition: transform 0.1s;
+    }
+    .swatch.active { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 10px rgba(255,255,255,0.4); }
+
+    /* ========================================================= */
+    /* ESTILOS DEL EDITOR VISUAL DE BLOQUES (DESKTOP & MÓVIL)    */
+    /* ========================================================= */
+    .blocks-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      min-height: 310px;
+      overflow: hidden;
+    }
+    @media (max-width: 760px) {
+      .blocks-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .blocks-toolbox {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+        max-height: 185px;
+      }
+    }
+    .blocks-toolbox {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .block-cat-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .palette-block-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      transition: transform 0.1s, filter 0.15s;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .palette-block-btn:active { cursor: grabbing; }
+    .palette-block-btn:hover { transform: translateX(3px); filter: brightness(1.12); }
+
+    .blocks-canvas-area {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      background-image: radial-gradient(#1e293b 1px, transparent 1px);
+      background-size: 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hat-group {
+      background: rgba(19, 26, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .hat-group.drag-over-hat {
+      border-color: var(--cyan);
+      background: rgba(6, 182, 212, 0.12);
+    }
+    .hat-header {
+      background: linear-gradient(90deg, #d97706, #f59e0b);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 12px 12px 6px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.3);
+      margin-bottom: 6px;
+    }
+    .hat-header.loop-hat {
+      background: linear-gradient(90deg, #0284c7, #06b6d4);
+      box-shadow: 0 3px 10px rgba(6, 182, 212, 0.3);
+    }
+    .block-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 4px 0 6px 10px;
+      border-left: 3px solid rgba(255,255,255,0.12);
+      min-height: 40px;
+      border-radius: 0 8px 8px 0;
+    }
+    .code-block-node {
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      position: relative;
+      cursor: grab;
+      transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+      border-top: 2px solid transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .code-block-node:active { cursor: grabbing; }
+    .code-block-node.dragging {
+      opacity: 0.4;
+      transform: scale(0.98);
+    }
+    .code-block-node.drag-over-item {
+      border-top: 3px solid #22d3ee;
+      box-shadow: 0 -4px 12px rgba(34, 211, 238, 0.55);
+    }
+    .drag-handle {
+      cursor: grab;
+      opacity: 0.85;
+      font-size: 15px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(0,0,0,0.22);
+      user-select: none;
+      touch-action: none;
+    }
+    .drag-handle:hover { opacity: 1; background: rgba(0,0,0,0.4); }
+
+    /* Clon flotante para arrastre táctil en celular */
+    .touch-drag-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.92;
+      transform: scale(1.03);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.8), 0 0 0 2px #22d3ee;
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      max-width: 85vw;
+    }
+
+    .blk-input, .blk-select {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #fff;
+      outline: none;
+    }
+    .blk-input:focus, .blk-select:focus { border-color: #fff; background: rgba(0,0,0,0.55); }
+    .blk-select option { background: #0f172a; color: #fff; }
+    .blk-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 4px;
+    }
+    .blk-mini-btn {
+      background: rgba(0,0,0,0.32);
+      color: #fff;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+    .blk-mini-btn:hover { background: rgba(0,0,0,0.55); }
+
+    /* MicroScript Code Editor with Line Numbers */
+    .code-area-wrapper {
+      flex: 1;
+      display: flex;
+      background: var(--bg-input);
+      position: relative;
+      min-height: 260px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .line-numbers {
+      width: 44px;
+      padding: 12px 6px;
+      text-align: right;
+      background: #070a12;
+      color: var(--text-dim);
+      border-right: 1px solid var(--border);
+      user-select: none;
+      overflow: hidden;
+    }
+    .script-textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 12px;
+      color: #e2e8f0;
+      resize: none;
+      outline: none;
+      line-height: 1.55;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+    .api-bar {
+      padding: 6px 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .api-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: #67e8f9;
+      border: 1px solid var(--border);
+    }
+    .api-chip:hover { border-color: var(--cyan); }
+
+    /* Bottom Console */
+    .console-box {
+      height: 120px;
+      background: #070a11;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+    .console-logs {
+      flex: 1;
+      padding: 6px 10px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    /* Inspector Form */
+    .insp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .insp-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
+    .field-label { display: block; font-size: 10px; color: var(--text-muted); margin-bottom: 3px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .field-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .field-input:focus { border-color: var(--cyan); }
+
+    /* Hardware Rack Cards */
+    .hw-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .hw-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .hw-pin-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 1px 6px;
+      border-radius: 5px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .joy-base {
+      width: 74px; height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #1e293b 0%, #090d16 100%);
+      border: 2px solid #334155;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+    .joy-stick {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7);
+      border: 2px solid rgba(255,255,255,0.4);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+      pointer-events: none;
+    }
+    .arcade-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .arcade-btn {
+      padding: 10px 4px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      text-align: center;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .arcade-btn:active, .arcade-btn.pressed {
+      background: var(--cyan);
+      color: #042f2e;
+      transform: translateY(1px);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(5, 8, 16, 0.86);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 12px;
+      z-index: 100;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 960px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+    }
+    .modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .modal-body { grid-template-columns: 1fr; }
+    }
+    .template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .select-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      transition: 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .select-card:hover { border-color: #475569; }
+    .select-card.selected {
+      border-color: var(--cyan);
+      background: rgba(6, 182, 212, 0.1);
+      box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.3);
+    }
+    .select-card.selected-green {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    /* Librerías Requeridas en Export Modal */
+    .libs-panel {
+      background: rgba(9, 13, 22, 0.9);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .libs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px;
+    }
+    .lib-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .lib-cmd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      background: #05080f;
+      color: #fcd34d;
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px; right: 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--cyan);
+      color: var(--text-main);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: 0.25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================= -->
+  <!-- BARRA SUPERIOR                                            -->
+  <!-- ========================================================= -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="logo-box">
+        <div class="logo-inner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2">
+            <rect x="4" y="4" width="16" height="16" rx="3"/>
+            <rect x="9" y="9" width="6" height="6" fill="#22d3ee" fill-opacity="0.3"/>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
+          </svg>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="brand-title">MicroEngine</span>
+          <span class="tag-badge" style="color:#34d399;border-color:rgba(16,185,129,0.4);">MOBILE & PC</span>
+        </div>
+        <input id="projectTitleInput" class="project-name-input" value="Pico Quest 2D" title="Renombrar proyecto" />
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btnOpenHub" class="btn btn-cyan" title="Gestor de Proyectos y Plantillas">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+        <span>Proyectos</span>
+      </button>
+
+      <select id="boardSelect" class="pill-select" title="Placa Microcontrolador">
+        <option value="pico1">Pico 1 (RP2040 • 264KB)</option>
+        <option value="pico1w">Pico 1W (RP2040 + WiFi)</option>
+        <option value="pico2">Pico 2 (RP2350 • 520KB)</option>
+        <option value="pico2w">Pico 2W (RP2350 + WiFi)</option>
+        <option value="esp32">ESP32-S3 (512KB SRAM)</option>
+      </select>
+
+      <select id="screenSelect" class="pill-select" title="Pantalla Objetivo"></select>
+
+      <div style="display:flex;gap:4px;background:var(--bg-input);padding:3px;border-radius:10px;border:1px solid var(--border);">
+        <button id="btnPlay" class="btn btn-emerald" style="padding:5px 11px;">▶ Play</button>
+        <button id="btnPause" class="btn" style="padding:5px 9px;">⏸</button>
+        <button id="btnStep" class="btn" style="padding:5px 9px;" title="Avanzar 1 fotograma">⏭</button>
+        <button id="btnStop" class="btn btn-rose" style="padding:5px 10px;">⏹ Stop</button>
+      </div>
+    </div>
+
+    <div class="toolbar-group">
+      <div class="metrics-pill">
+        <span id="fpsLabel" style="color:#34d399;font-weight:700;">60 FPS</span>
+        <span style="color:var(--border);">|</span>
+        <span id="ramLabel" style="color:#67e8f9;">RAM: 41.2 / 264 KB</span>
+      </div>
+      <button id="btnExportModal" class="btn btn-violet">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        <span>Exportar Código</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- ÁREA DE TRABAJO PRINCIPAL (3 COLUMNAS / ADAPTABLE MÓVIL)  -->
+  <!-- ========================================================= -->
+  <main class="workspace">
+
+    <!-- PANEL IZQUIERDO: ESCENAS Y JERARQUÍA DE OBJETOS -->
+    <aside class="panel panel-left">
+      <div class="section-header">
+        <span>Escenas</span>
+        <button id="btnNewScene" class="btn btn-cyan" style="padding:3px 8px;font-size:11px;">+ Escena</button>
+      </div>
+      <div id="scenesList" style="padding:8px;max-height:130px;overflow-y:auto;border-bottom:1px solid var(--border);"></div>
+
+      <div class="section-header">
+        <span>Objetos en Escena</span>
+        <select id="addObjSelect" class="pill-select" style="padding:3px 6px;font-size:11px;">
+          <option value="">+ Añadir...</option>
+          <option value="sprite">Sprite 2D</option>
+          <option value="rect">Rectángulo / Plataforma</option>
+          <option value="text">Texto HUD</option>
+          <option value="cube3d">Cubo 3D</option>
+          <option value="pyramid3d">Pirámide 3D</option>
+          <option value="plane3d">Plano 3D (Suelo)</option>
+          <option value="camera3d">Cámara 3D</option>
+        </select>
+      </div>
+      <div id="objectsList" class="scroll-box"></div>
+    </aside>
+
+    <!-- PANEL CENTRAL: PESTAÑAS + VIEWPORT / SPRITES / TILEMAP / BLOQUES / CÓDIGO -->
+    <section class="panel-center">
+      <div class="center-tabs">
+        <div class="tab-strip">
+          <button class="tab-btn active" data-tab="viewport">🖥️ Viewport</button>
+          <button class="tab-btn" data-tab="sprites">🎨 Sprites</button>
+          <button class="tab-btn" data-tab="tilemap">🧱 Tilemap</button>
+          <button class="tab-btn" data-tab="blocks">🧩 Bloques</button>
+          <button class="tab-btn" data-tab="code">⚡ Código</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-muted);">
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input id="chkShowGrid" type="checkbox" checked /> Grid
+          </label>
+          <span id="simStatusTag" class="tag-badge" style="color:#fcd34d;">EDICIÓN</span>
+        </div>
+      </div>
+
+      <!-- TAB 1: VIEWPORT / SIMULADOR PCB -->
+      <div id="tab-viewport" class="tab-content active">
+        <div class="viewport-stage">
+          <div id="pcbContainer" class="pcb-module">
+            <div class="pcb-header">
+              <span id="pcbTitle">ST7735 160x128 • SPI0</span>
+              <span style="display:flex;align-items:center;gap:5px;">
+                <span id="pwrLed" style="width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span>
+                <span>3V3 ON</span>
+              </span>
+            </div>
+            <div class="screen-bezel">
+              <canvas id="mainCanvas" width="160" height="128" class="pixelated"></canvas>
+            </div>
+            <div id="pcbPinsRow" class="pcb-pins"></div>
+          </div>
+          <div style="margin-top:10px;font-size:11px;color:var(--text-muted);text-align:center;">
+            Arrastra los objetos con el dedo/ratón en <b>Edición</b>. Pulsa <b>Play</b> para jugar con el Rack GPIO inferior/derecho.
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: EDITOR DE SPRITES (PIXEL ART 8x8 y 16x16) -->
+      <div id="tab-sprites" class="tab-content">
+        <div class="editor-workspace">
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="spriteSelector" class="pill-select"></select>
+              <button id="btnAddSprite" class="btn btn-cyan">+ Nuevo</button>
+              <select id="spriteSizeSelect" class="pill-select">
+                <option value="8">8×8 px</option>
+                <option value="16">16×16 px</option>
+              </select>
+            </div>
+            <div style="background:#05080f;padding:8px;border-radius:12px;border:1px solid var(--border);">
+              <canvas id="spriteCanvas" width="256" height="256" class="pixelated" style="cursor:crosshair;"></canvas>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+              <button id="toolPencil" class="btn btn-cyan">✏️ Lápiz</button>
+              <button id="toolEraser" class="btn">🧹 Borrador</button>
+              <button id="toolBucket" class="btn">🪣 Bote</button>
+              <label class="btn" style="cursor:pointer;">
+                <input id="chkMirrorX" type="checkbox" /> Espejo X
+              </label>
+              <button id="btnClearSprite" class="btn btn-rose">Limpiar</button>
+            </div>
+          </div>
+
+          <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:12px;min-width:220px;">
+            <div class="field-label" style="margin-bottom:8px;">PALETA RETRO HARDWARE</div>
+            <div id="paletteContainer" class="palette-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: EDITOR DE TILEMAP -->
+      <div id="tab-tilemap" class="tab-content">
+        <div class="editor-workspace" style="flex-direction:column;align-items:center;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;">
+            <span class="field-label" style="margin:0;">PINCEL TILE:</span>
+            <div id="tileBrushes" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            <label class="btn" style="cursor:pointer;">
+              <input id="chkTileSolid" type="checkbox" checked /> Sólido
+            </label>
+            <button id="btnClearTiles" class="btn btn-rose">Vaciar Nivel</button>
+          </div>
+          <div style="background:#05080f;padding:8px;border-radius:12px;border:1px solid var(--border);max-width:100%;overflow:auto;">
+            <canvas id="tilemapCanvas" width="384" height="240" class="pixelated" style="cursor:pointer;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: EDITOR DE BLOQUES VISUALES (DESKTOP + TÁCTIL CELULAR) -->
+      <div id="tab-blocks" class="tab-content">
+        <div class="api-bar" style="justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:11px;font-weight:700;color:#fcd34d;">🧩 Bloques (Toca o arrastra)</span>
+            <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-muted);cursor:pointer;">
+              <input id="chkBlocksAutoSync" type="checkbox" checked /> Auto-Sync
+            </label>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btnCompileBlocksNow" class="btn btn-cyan" style="padding:4px 9px;font-size:11px;">⚡ Compilar</button>
+            <button id="btnResetBlocks" class="btn btn-rose" style="padding:4px 9px;font-size:11px;">Vaciar</button>
+          </div>
+        </div>
+
+        <div class="blocks-layout">
+          <!-- Paleta de Bloques Arrastrables (Ratón y Dedo) -->
+          <div class="blocks-toolbox">
+            <div>
+              <div class="block-cat-title" style="color:#38bdf8;">🚀 Movimiento y 3D</div>
+              <button class="palette-block-btn" draggable="true" style="background:#0284c7;" data-add-block="move_2d"><span>+ Mover 2D (X / Y)</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#0369a1;" data-add-block="joy_move"><span>+ Mover con Joystick</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#0ea5e9;" data-add-block="jump"><span>+ Saltar (Gravedad)</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#2563eb;" data-add-block="rotate_3d"><span>+ Rotar Objeto 3D</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#1d4ed8;" data-add-block="set_pos"><span>+ Fijar Posición (X, Y)</span><span>⠿</span></button>
+            </div>
+
+            <div>
+              <div class="block-cat-title" style="color:#fbbf24;">🎮 Controles y Sensores</div>
+              <button class="palette-block-btn" draggable="true" style="background:#d97706;" data-add-block="if_btn"><span>+ Si Botón Pulsado...</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#b45309;" data-add-block="if_collide"><span>+ Si Colisiona A con B...</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#92400e;" data-add-block="if_dist"><span>+ Si Sensor HC-SR04 &lt; cm...</span><span>⠿</span></button>
+            </div>
+
+            <div>
+              <div class="block-cat-title" style="color:#c084fc;">💡 Hardware & Audio</div>
+              <button class="palette-block-btn" draggable="true" style="background:#7c3aed;" data-add-block="set_led"><span>+ Encender NeoPixel RGB</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#6d28d9;" data-add-block="digital_led"><span>+ LED Digital ON/OFF</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#9333ea;" data-add-block="play_tone"><span>+ Tocar Nota Buzzer PWM</span><span>⠿</span></button>
+            </div>
+
+            <div>
+              <div class="block-cat-title" style="color:#34d399;">📺 Pantalla y Consola</div>
+              <button class="palette-block-btn" draggable="true" style="background:#059669;" data-add-block="set_hud"><span>+ Cambiar Texto HUD</span><span>⠿</span></button>
+              <button class="palette-block-btn" draggable="true" style="background:#047857;" data-add-block="print_msg"><span>+ Imprimir en Consola</span><span>⠿</span></button>
+            </div>
+          </div>
+
+          <!-- Lienzo de Bloques Conectados -->
+          <div class="blocks-canvas-area">
+            <div class="hat-group" data-hat-section="start">
+              <div class="hat-header">
+                <span>🏁 Al Iniciar (onStart)</span>
+                <span style="font-size:10px;opacity:0.9;">1 vez al iniciar</span>
+              </div>
+              <div id="blocksStartList" class="block-stack"></div>
+            </div>
+
+            <div class="hat-group" data-hat-section="update">
+              <div class="hat-header loop-hat">
+                <span>🔄 Por Siempre (onUpdate)</span>
+                <span style="font-size:10px;opacity:0.9;">60 FPS</span>
+              </div>
+              <div id="blocksUpdateList" class="block-stack"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: MICROSCRIPT IDE -->
+      <div id="tab-code" class="tab-content">
+        <div class="api-bar">
+          <span style="font-size:11px;font-weight:700;color:var(--text-muted);">API:</span>
+          <button class="api-chip" data-insert='if (btn("RIGHT")) obj.x += 60 * dt;'>btn()</button>
+          <button class="api-chip" data-insert='obj.x += joyX() * 80 * dt;'>joyX()</button>
+          <button class="api-chip" data-insert='if (collide(player, coin)) { tone(1200, 80); }'>collide()</button>
+          <button class="api-chip" data-insert='setLed(0, 255, 180);'>setLed()</button>
+          <button class="api-chip" data-insert='tone(880, 100);'>tone()</button>
+        </div>
+        <div class="code-area-wrapper">
+          <div id="lineNumbers" class="line-numbers">1</div>
+          <textarea id="codeEditor" class="script-textarea" spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <!-- CONSOLA INFERIOR INTEGRADA -->
+      <div class="console-box">
+        <div class="section-header" style="padding:4px 10px;">
+          <span>Consola MicroScript / Serial</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="autoSaveStatus" style="color:#10b981;font-size:10px;">● Local OK</span>
+            <button id="btnClearConsole" style="font-size:10px;color:var(--text-muted);">Limpiar</button>
+          </div>
+        </div>
+        <div id="consoleOutput" class="console-logs"></div>
+      </div>
+    </section>
+
+    <!-- PANEL DERECHO: INSPECTOR Y RACK DE HARDWARE REAL -->
+    <aside class="panel panel-right">
+      <div class="section-header">
+        <span>Inspector de Objeto</span>
+        <button id="btnDeleteObj" style="color:var(--rose);font-size:11px;font-weight:700;">Eliminar</button>
+      </div>
+      <div id="inspectorPanel" style="padding:10px;border-bottom:1px solid var(--border);"></div>
+
+      <div class="section-header">
+        <span style="color:#34d399;">Rack Hardware Real (GPIO)</span>
+        <button id="btnAddHardware" class="btn btn-emerald" style="padding:4px 9px;font-size:11px;">+ Añadir</button>
+      </div>
+      <div id="hardwareRack" style="padding:10px;"></div>
+    </aside>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: GESTOR DE PROYECTOS (PROJECT HUB)                  -->
+  <!-- ========================================================= -->
+  <div id="hubModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="section-header" style="padding:14px 18px;background:var(--bg-elevated);flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:14px;color:#fff;text-transform:none;letter-spacing:0;">🚀 Proyectos — MicroEngine</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnDuplicateProject" class="btn">Duplicar</button>
+          <button id="btnExportJson" class="btn btn-cyan">JSON</button>
+          <label class="btn" style="cursor:pointer;">
+            Importar <input id="inputImportJson" type="file" accept=".json" style="display:none;" />
+          </label>
+          <button id="btnCloseHub" class="btn">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div>
+          <div class="field-label" style="font-size:11px;color:#22d3ee;margin-bottom:8px;">1. PLANTILLA JUGABLE (2D / 3D / IOT)</div>
+          <div id="hubTemplatesGrid" class="template-grid"></div>
+        </div>
+        <div>
+          <div class="field-label" style="font-size:11px;color:#34d399;margin-bottom:8px;">2. PANTALLA OBJETIVO</div>
+          <div id="hubScreensList" style="display:flex;flex-direction:column;gap:7px;max-height:360px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <div style="padding:12px 18px;background:var(--bg-input);border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span style="font-size:11px;color:var(--text-muted);">Guardado local automático 100% offline.</span>
+        <button id="btnStartTemplate" class="btn btn-emerald" style="padding:8px 18px;font-size:13px;">Abrir Proyecto →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CATÁLOGO Y CONFIGURACIÓN DE COMPONENTES HARDWARE   -->
+  <!-- ========================================================= -->
+  <div id="hwModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:720px;">
+      <div class="section-header" style="padding:12px 16px;background:var(--bg-elevated);">
+        <span id="hwModalTitle" style="font-size:14px;color:#fff;text-transform:none;">🔌 Añadir Componente</span>
+        <button id="btnCloseHwModal" class="btn">✕</button>
+      </div>
+      <div id="hwModalContent" style="padding:16px;max-height:74vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: EXPORTADOR DE CÓDIGO + LIBRERÍAS NECESARIAS        -->
+  <!-- ========================================================= -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:860px;">
+      <div class="section-header" style="padding:12px 16px;background:var(--bg-elevated);">
+        <span style="font-size:14px;color:#fff;text-transform:none;">💾 Exportar Firmware y Librerías</span>
+        <button id="btnCloseExportModal" class="btn">✕</button>
+      </div>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="expTabCpp" class="btn btn-cyan">C++ (Pico SDK)</button>
+            <button id="expTabPy" class="btn">MicroPython</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btnCopyCode" class="btn">📋 Copiar</button>
+            <button id="btnDownloadCode" class="btn btn-emerald">⬇ Descargar</button>
+          </div>
+        </div>
+
+        <div class="libs-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span style="font-size:12px;font-weight:800;color:#22d3ee;">📦 Librerías Necesarias</span>
+            <span id="libsTargetTag" class="tag-badge" style="color:#34d399;">Pico SDK + ST7735</span>
+          </div>
+          <div id="requiredLibsList" class="libs-grid"></div>
+        </div>
+
+        <textarea id="exportTextarea" readonly style="width:100%;height:260px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px;padding:12px;font-family:var(--font-mono);font-size:12px;color:#a7f3d0;outline:none;"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFINICIONES DE HARDWARE, PANTALLAS, PINES Y PALETA
+    // =========================================================================
+    const BOARDS = {
+      pico1:  { name: "Raspberry Pi Pico 1", mcu: "RP2040", ramKB: 264 },
+      pico1w: { name: "Raspberry Pi Pico 1W", mcu: "RP2040 + CYW43", ramKB: 264 },
+      pico2:  { name: "Raspberry Pi Pico 2", mcu: "RP2350", ramKB: 520 },
+      pico2w: { name: "Raspberry Pi Pico 2W", mcu: "RP2350 + CYW43", ramKB: 520 },
+      esp32:  { name: "ESP32-S3 DevKit", mcu: "Xtensa LX7", ramKB: 512 }
+    };
+
+    const SCREENS = [
+      { id: "ssd1306",  name: "OLED SSD1306 0.96\" (128×64)", w: 128, h: 64,  bpp: 1,  mode: "OLED monocromo I2C", bus: "I2C0 (GP4/GP5)", pins: ["GND","VCC","SCL","SDA"], bg: "#040812", filter: "ssd1306" },
+      { id: "ssd1306_32", name: "OLED SSD1306 0.91\" (128×32)", w: 128, h: 32, bpp: 1, mode: "OLED monocromo I2C", bus: "I2C0 (GP4/GP5)", pins: ["GND","VCC","SCL","SDA"], bg: "#040812", filter: "ssd1306" },
+      { id: "sh1106",   name: "OLED SH1106 1.3\" (128×64)", w: 128, h: 64, bpp: 1, mode: "OLED monocromo I2C", bus: "I2C0 (GP4/GP5)", pins: ["GND","VCC","SCL","SDA"], bg: "#000000", filter: "ssd1306" },
+      { id: "sh1107",   name: "OLED SH1107 1.5\" (128×128)", w: 128, h: 128, bpp: 1, mode: "OLED monocromo I2C", bus: "I2C0 (GP4/GP5)", pins: ["GND","VCC","SCL","SDA"], bg: "#000000", filter: "ssd1306" },
+      { id: "ssd1309",  name: "OLED SSD1309 2.42\" (128×64)", w: 128, h: 64, bpp: 1, mode: "OLED monocromo I2C", bus: "I2C0 (GP4/GP5)", pins: ["GND","VCC","SCL","SDA"], bg: "#000000", filter: "ssd1306" },
+      { id: "nokia5110",name: "Nokia 5110 PCD8544",  w: 84,  h: 48,  bpp: 1,  mode: "LCD Retro Verde", bus: "SPI0", pins: ["RST","CE","DC","DIN","CLK","VCC","BL","GND"], bg: "#8fb388", filter: "nokia" },
+      { id: "st7735",   name: "TFT ST7735 1.8\"",    w: 160, h: 128, bpp: 16, mode: "RGB565 16-bit", bus: "SPI0 DMA", pins: ["GND","VCC","SCL","SDA","RES","DC","CS","BL"], bg: "#0b1120", filter: null },
+      { id: "ili9341",  name: "TFT ILI9341 2.8\"",   w: 320, h: 240, bpp: 16, mode: "RGB565 16-bit", bus: "SPI0 62.5MHz", pins: ["VCC","GND","CS","RESET","DC","MOSI","SCK","LED"], bg: "#0b1120", filter: null },
+      { id: "dmg",      name: "Game Boy DMG LCD",    w: 160, h: 144, bpp: 2,  mode: "4 Tonos Verde Clásico", bus: "PIO Parallel", pins: ["5V","GND","D0","D1","HSYNC","VSYNC","CLK"], bg: "#9bbc0f", filter: "dmg", retro: true },
+      { id: "ws2812",   name: "Matriz LED WS2812",   w: 32,  h: 32,  bpp: 24, mode: "RGB NeoPixel Matrix", bus: "PIO0 GP16", pins: ["5V","DIN","GND"], bg: "#050507", filter: "matrix" },
+      { id: "webhd",    name: "Monitor Web HD",      w: 640, h: 360, bpp: 16, mode: "Full Color 2D/3D", bus: "DVI / HDMI PIO", pins: ["D2+","D2-","D1+","D1-","D0+","D0-","CLK+","GND"], bg: "#090e1a", filter: null }
+    ];
+
+    const PALETTE = [
+      null,      "#ffffff", "#06b6d4", "#10b981", "#f59e0b", "#f43f5e",
+      "#8b5cf6", "#3b82f6", "#84cc16", "#fb923c", "#94a3b8", "#1e293b"
+    ];
+
+    const PIN_OPTIONS = {
+      digital: [
+        "GP0", "GP1", "GP2", "GP3", "GP4", "GP5", "GP6", "GP7", "GP8", "GP9",
+        "GP10", "GP11", "GP12", "GP13", "GP14", "GP15", "GP16", "GP17", "GP18",
+        "GP19", "GP20", "GP21", "GP22", "GP25 (LED Interno)", "GP26", "GP27", "GP28"
+      ],
+      analog: [
+        "GP26 (ADC0)", "GP27 (ADC1)", "GP28 (ADC2)", "GPIO34 (ESP32 ADC)", "GPIO35 (ESP32 ADC)"
+      ],
+      joystick: [
+        "GP26 (ADC0) / GP27 (ADC1) + GP22",
+        "GP27 (ADC1) / GP28 (ADC2) + GP20",
+        "GPIO34 / GPIO35 + GPIO32 (ESP32)"
+      ],
+      arcade: [
+        "GP10, GP11, GP12, GP13",
+        "GP6, GP7, GP8, GP9",
+        "GP18, GP19, GP20, GP21"
+      ],
+      ultrasonic: [
+        "TRIG GP14 / ECHO GP15",
+        "TRIG GP2 / ECHO GP3",
+        "TRIG GP16 / ECHO GP17"
+      ],
+      i2c: [
+        "I2C1 (SDA GP2 / SCL GP3)",
+        "I2C0 (SDA GP4 / SCL GP5)",
+        "I2C0 (SDA GP8 / SCL GP9)"
+      ]
+    };
+
+    const HW_CATALOG = [
+      { id: "joystick",   icon: "🕹️", defaultName: "Joystick_1",   name: "Joystick Analógico 2 Ejes + BTN", pinGroup: "joystick",   defaultPin: "GP26 (ADC0) / GP27 (ADC1) + GP22", desc: "Lee joyX(), joyY() (-1 a 1) y btn('JOY')." },
+      { id: "arcade",     icon: "🎮", defaultName: "Botonera_1",   name: "Botonera Arcade (A, B, X, Y)",     pinGroup: "arcade",     defaultPin: "GP10, GP11, GP12, GP13",           desc: "Botones físicos pulsables con ratón o teclado (Z/X/C/V)." },
+      { id: "button",     icon: "🔘", defaultName: "Boton_GP14",   name: "Pulsador Táctil Individual",       pinGroup: "digital",    defaultPin: "GP14",                             desc: "Botón digital simple. Lee btn('NOMBRE') o btn('A')." },
+      { id: "pot",        icon: "🎛️", defaultName: "Pot_10K",      name: "Potenciómetro Rotativo 10K",       pinGroup: "analog",     defaultPin: "GP28 (ADC2)",                      desc: "Lee readPot() de 0 a 1023 (0.0V a 3.3V)." },
+      { id: "buzzer",     icon: "🔊", defaultName: "Buzzer_PWM",   name: "Buzzer Piezoeléctrico PWM",        pinGroup: "digital",    defaultPin: "GP15",                             desc: "Sintetiza ondas cuadradas reales con tone(freq, ms)." },
+      { id: "neopixel",   icon: "💡", defaultName: "NeoPixel_RGB", name: "LED RGB WS2812 / NeoPixel",        pinGroup: "digital",    defaultPin: "GP16",                             desc: "Enciende con brillo real mediante setLed(r, g, b)." },
+      { id: "led",        icon: "🔴", defaultName: "LED_Estado",   name: "LED Digital Estándar + Resist.",   pinGroup: "digital",    defaultPin: "GP25 (LED Interno)",               desc: "Indicador digital encendido/apagado desde el código." },
+      { id: "ultrasonic", icon: "📡", defaultName: "Radar_SR04",   name: "Sensor Ultrasónico HC-SR04",       pinGroup: "ultrasonic", defaultPin: "TRIG GP14 / ECHO GP15",            desc: "Simula distancia real en cm con readDistance() (2-400cm)." },
+      { id: "mpu6050",    icon: "🧭", defaultName: "Giro_MPU6050", name: "Acelerómetro / Giroscopio MPU6050",pinGroup: "i2c",        defaultPin: "I2C1 (SDA GP2 / SCL GP3)",         desc: "Inclinación Pitch/Roll con gyroX() y gyroY()." }
+    ];
+
+    function normalizeHardwareList(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map((item, idx) => {
+        if (typeof item === "string") {
+          const def = HW_CATALOG.find(c => c.id === item) || HW_CATALOG[0];
+          return {
+            uid: `${def.id}_${idx + 1}`,
+            type: def.id,
+            name: def.defaultName,
+            pin: def.defaultPin,
+            notes: def.desc
+          };
+        }
+        return item;
+      });
+    }
+
+    // =========================================================================
+    // 2. PLANTILLAS JUGABLES + BLOQUES PRECONFIGURADOS
+    // =========================================================================
+    function defaultSprites() {
+      return {
+        hero: {
+          size: 8,
+          pixels: [
+            [0,0,2,2,2,2,0,0],
+            [0,2,2,1,2,1,2,0],
+            [0,2,2,2,2,2,2,0],
+            [0,0,3,3,3,3,0,0],
+            [0,3,3,4,4,3,3,0],
+            [0,0,3,3,3,3,0,0],
+            [0,0,7,0,0,7,0,0],
+            [0,7,7,0,0,7,7,0]
+          ]
+        },
+        coin: {
+          size: 8,
+          pixels: [
+            [0,0,4,4,4,4,0,0],
+            [0,4,4,1,4,4,4,0],
+            [4,4,1,4,4,9,4,4],
+            [4,4,1,4,4,9,4,4],
+            [4,4,1,4,4,9,4,4],
+            [4,4,4,4,4,9,4,4],
+            [0,4,4,4,9,4,4,0],
+            [0,0,4,4,4,4,0,0]
+          ]
+        },
+        enemy: {
+          size: 8,
+          pixels: [
+            [0,0,5,0,0,5,0,0],
+            [0,0,0,5,5,0,0,0],
+            [0,0,5,5,5,5,0,0],
+            [0,5,1,5,5,1,5,0],
+            [5,5,5,5,5,5,5,5],
+            [5,0,5,5,5,5,0,5],
+            [5,0,5,0,0,5,0,5],
+            [0,0,0,5,5,0,0,0]
+          ]
+        },
+        ship: {
+          size: 8,
+          pixels: [
+            [0,0,0,1,1,0,0,0],
+            [0,0,2,2,2,2,0,0],
+            [0,0,2,5,5,2,0,0],
+            [0,2,2,2,2,2,2,0],
+            [2,2,1,2,2,1,2,2],
+            [2,0,2,2,2,2,0,2],
+            [0,0,5,0,0,5,0,0],
+            [0,0,4,0,0,4,0,0]
+          ]
+        },
+        brick: {
+          size: 8,
+          pixels: [
+            [3,3,3,8,3,3,3,8],
+            [3,8,3,8,3,8,3,8],
+            [8,8,8,8,8,8,8,8],
+            [3,8,3,3,3,8,3,3],
+            [3,8,3,8,3,8,3,8],
+            [8,8,8,8,8,8,8,8],
+            [3,3,3,8,3,3,3,8],
+            [8,8,8,8,8,8,8,8]
+          ]
+        }
+      };
+    }
+
+    const TEMPLATES = [
+      {
+        id: "pico_quest",
+        name: "1) Pico Quest 2D",
+        tag: "2D • Plataformas + Tilemap",
+        desc: "Plataformas con gravedad, colisión contra tilemap, moneda coleccionable, enemigo patrullando y audio PWM.",
+        screenId: "st7735",
+        boardId: "pico1",
+        hardware: ["joystick", "arcade", "buzzer", "neopixel"],
+        tilemap: [
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0],
+          [0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],
+          [0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+          [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+          [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        tileSolid: [false, true, true, true, true],
+        scenes: [
+          {
+            name: "Nivel1",
+            objects: [
+              { id: "player", type: "sprite", x: 16, y: 72, z: 0, w: 12, h: 12, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#06b6d4", sprite: "hero", gravity: true, solid: true, tag: "player" },
+              { id: "coin", type: "sprite", x: 112, y: 12, z: 0, w: 10, h: 10, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#f59e0b", sprite: "coin", gravity: false, solid: false, tag: "item" },
+              { id: "enemy", type: "sprite", x: 96, y: 90, z: 0, w: 12, h: 12, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#f43f5e", sprite: "enemy", gravity: false, solid: true, tag: "enemy" },
+              { id: "scoreTxt", type: "text", text: "PTS: 0", x: 6, y: 4, z: 0, w: 50, h: 10, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#ffffff", sprite: "", gravity: false, solid: false, tag: "hud" }
+            ]
+          },
+          {
+            name: "GameOver",
+            objects: [
+              { id: "overTxt", type: "text", text: "GAME OVER - PULSA A", x: 14, y: 56, z: 0, w: 120, h: 12, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#f43f5e", sprite: "", gravity: false, solid: false, tag: "hud" }
+            ]
+          }
+        ],
+        blocks: {
+          start: [
+            { type: "print_msg", msg: "Pico Quest iniciado! Usa Flechas/WASD o Joystick." },
+            { type: "set_led", r: 0, g: 255, b: 140 }
+          ],
+          update: [
+            { type: "joy_move", target: "player", speedX: 68, speedY: 0 },
+            { type: "if_btn", btn: "LEFT", action: "move_x", target: "player", val: -68 },
+            { type: "if_btn", btn: "RIGHT", action: "move_x", target: "player", val: 68 },
+            { type: "if_btn", btn: "A", action: "jump", target: "player", val: 155 },
+            { type: "if_collide", a: "player", b: "coin", action: "collect", target: "coin", sound: 1240 }
+          ]
+        },
+        code: `// Pico Quest 2D - MicroScript
+let pts = 0;
+let enemyDir = 1;
+
+function onStart() {
+  print("Pico Quest iniciado! Usa Flechas/WASD o Joystick.");
+  setLed(0, 255, 140);
+}
+
+function onUpdate(dt) {
+  let player = getObject("player");
+  let coin = getObject("coin");
+  let enemy = getObject("enemy");
+  let hud = getObject("scoreTxt");
+  if (!player) return;
+
+  // Movimiento horizontal
+  let moveX = joyX();
+  if (btn("LEFT")) moveX = -1;
+  if (btn("RIGHT")) moveX = 1;
+  player.x += moveX * 68 * dt;
+
+  // Salto con A, UP o Espacio
+  if ((btn("A") || btn("UP")) && player.grounded) {
+    player.vy = -155;
+    tone(760, 70);
+    setLed(6, 182, 212);
+  }
+
+  // Patrulla enemigo
+  if (enemy) {
+    enemy.x += enemyDir * 36 * dt;
+    if (enemy.x > 138) enemyDir = -1;
+    if (enemy.x < 52) enemyDir = 1;
+
+    if (collide(player, enemy)) {
+      tone(180, 220);
+      setLed(244, 63, 94);
+      print("Golpeado! Reiniciando posición...");
+      player.x = 16;
+      player.y = 40;
+    }
+  }
+
+  // Recoger moneda
+  if (coin && collide(player, coin)) {
+    pts += 100;
+    hud.text = "PTS: " + pts;
+    coin.x = 16 + Math.floor(Math.random() * 124);
+    coin.y = 12 + Math.floor(Math.random() * 68);
+    tone(1240, 90);
+    setLed(245, 158, 11);
+  }
+}`
+      },
+      {
+        id: "cybercube_3d",
+        name: "2) CyberCube 3D",
+        tag: "3D • Painter's Algorithm",
+        desc: "Motor 3D por software con proyección perspectiva, rotación X/Y/Z, sombreado direccional y control con giroscopio.",
+        screenId: "ili9341",
+        boardId: "pico2",
+        hardware: ["joystick", "mpu6050", "pot", "arcade"],
+        tilemap: Array.from({ length: 10 }, () => Array(16).fill(0)),
+        tileSolid: [false, true, true, true, true],
+        scenes: [
+          {
+            name: "Escena3D",
+            objects: [
+              { id: "suelo", type: "plane3d", x: 0, y: 2.3, z: 8, w: 14, h: 0.1, d: 14, rotX: 0, rotY: 0, rotZ: 0, color: "#1e293b", sprite: "", gravity: false, solid: false, tag: "floor" },
+              { id: "cuboPrincipal", type: "cube3d", x: 0, y: -0.2, z: 7, w: 2.2, h: 2.2, d: 2.2, rotX: 20, rotY: 35, rotZ: 0, color: "#06b6d4", sprite: "", gravity: false, solid: true, tag: "mesh" },
+              { id: "piramide", type: "pyramid3d", x: -3.4, y: 0.4, z: 8.5, w: 1.8, h: 2.2, d: 1.8, rotX: 0, rotY: 15, rotZ: 0, color: "#8b5cf6", sprite: "", gravity: false, solid: true, tag: "mesh" },
+              { id: "satelite", type: "cube3d", x: 3.3, y: -0.7, z: 6.5, w: 1.1, h: 1.1, d: 1.1, rotX: 15, rotY: 45, rotZ: 20, color: "#10b981", sprite: "", gravity: false, solid: false, tag: "mesh" }
+            ]
+          }
+        ],
+        blocks: {
+          start: [
+            { type: "print_msg", msg: "Renderizador 3D activo! Mueve el Joystick." }
+          ],
+          update: [
+            { type: "rotate_3d", target: "cuboPrincipal", rx: 20, ry: 75, rz: 0 },
+            { type: "rotate_3d", target: "piramide", rx: 0, ry: -55, rz: 0 },
+            { type: "rotate_3d", target: "satelite", rx: 30, ry: 0, rz: 95 }
+          ]
+        },
+        code: `// CyberCube 3D - Motor Software para Pico 1 & 2
+let t = 0;
+
+function onStart() {
+  print("Renderizador 3D activo! Mueve el Joystick o MPU6050.");
+}
+
+function onUpdate(dt) {
+  t += dt;
+  let cubo = getObject("cuboPrincipal");
+  let pir = getObject("piramide");
+  let sat = getObject("satelite");
+
+  let speed = 35 + (readPot() / 1023) * 160;
+  cubo.rotY += speed * dt;
+  cubo.rotX = 18 + gyroY() * 0.8;
+  cubo.rotZ = -gyroX() * 0.8;
+
+  // Mover cubo en el espacio 3D
+  cubo.x += joyX() * 4 * dt;
+  cubo.z += joyY() * 4 * dt;
+  if (btn("LEFT")) cubo.x -= 3 * dt;
+  if (btn("RIGHT")) cubo.x += 3 * dt;
+
+  pir.rotY -= 55 * dt;
+  sat.y = -0.7 + Math.sin(t * 3) * 0.65;
+  sat.rotZ += 95 * dt;
+}`
+      },
+      {
+        id: "star_blaster",
+        name: "3) Star Blaster 2D",
+        tag: "2D • Matamarcianos Arcade",
+        desc: "Nave espacial con disparos láser, asteroides/ovnis, sonido PWM y marcador en tiempo real.",
+        screenId: "st7735",
+        boardId: "pico1w",
+        hardware: ["arcade", "joystick", "buzzer", "neopixel"],
+        tilemap: Array.from({ length: 10 }, () => Array(16).fill(0)),
+        tileSolid: [false, true, true, true, true],
+        scenes: [
+          {
+            name: "Espacio",
+            objects: [
+              { id: "nave", type: "sprite", x: 74, y: 108, z: 0, w: 12, h: 12, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#06b6d4", sprite: "ship", gravity: false, solid: true, tag: "player" },
+              { id: "laser", type: "rect", x: -20, y: -20, z: 0, w: 2, h: 7, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#facc15", sprite: "", gravity: false, solid: false, tag: "bullet" },
+              { id: "ovni", type: "sprite", x: 40, y: 22, z: 0, w: 12, h: 12, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#f43f5e", sprite: "enemy", gravity: false, solid: true, tag: "enemy" },
+              { id: "scoreTxt", type: "text", text: "SCORE: 0", x: 6, y: 4, z: 0, w: 60, h: 10, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#38bdf8", sprite: "", gravity: false, solid: false, tag: "hud" }
+            ]
+          }
+        ],
+        blocks: {
+          start: [
+            { type: "print_msg", msg: "Defiende el sector espacial! Pulsa A para disparar." },
+            { type: "set_led", r: 59, g: 130, b: 246 }
+          ],
+          update: [
+            { type: "joy_move", target: "nave", speedX: 90, speedY: 0 },
+            { type: "if_btn", btn: "LEFT", action: "move_x", target: "nave", val: -90 },
+            { type: "if_btn", btn: "RIGHT", action: "move_x", target: "nave", val: 90 },
+            { type: "move_2d", target: "laser", vx: 0, vy: -210 }
+          ]
+        },
+        code: `// Star Blaster 2D Arcade
+let score = 0;
+let dir = 1;
+
+function onStart() {
+  print("Defiende el sector espacial! Pulsa A o Espacio para disparar.");
+  setLed(59, 130, 246);
+}
+
+function onUpdate(dt) {
+  let nave = getObject("nave");
+  let laser = getObject("laser");
+  let ovni = getObject("ovni");
+  let hud = getObject("scoreTxt");
+
+  let vx = joyX();
+  if (btn("LEFT")) vx = -1;
+  if (btn("RIGHT")) vx = 1;
+  nave.x = Math.max(2, Math.min(146, nave.x + vx * 90 * dt));
+
+  if (btn("A") && laser.y < -5) {
+    laser.x = nave.x + 5;
+    laser.y = nave.y - 6;
+    tone(980, 45);
+  }
+
+  if (laser.y >= -10) {
+    laser.y -= 210 * dt;
+  }
+
+  ovni.x += 52 * dir * dt;
+  if (ovni.x > 142) { dir = -1; ovni.y += 6; }
+  if (ovni.x < 6)   { dir = 1;  ovni.y += 6; }
+  if (ovni.y > 90)  { ovni.y = 18; }
+
+  if (collide(laser, ovni)) {
+    score += 50;
+    hud.text = "SCORE: " + score;
+    laser.y = -20;
+    ovni.x = 12 + Math.random() * 125;
+    ovni.y = 16;
+    tone(300, 120);
+    setLed(244, 63, 94);
+  }
+}`
+      },
+      {
+        id: "iot_sensors_3d",
+        name: "4) IoT & Sensores 3D",
+        tag: "3D + HC-SR04 + Potenciómetro",
+        desc: "Visualizador 3D conectado en tiempo real al sensor ultrasónico HC-SR04, potenciómetro, buzzer y LED WS2812.",
+        screenId: "webhd",
+        boardId: "pico2w",
+        hardware: ["ultrasonic", "pot", "neopixel", "buzzer"],
+        tilemap: Array.from({ length: 10 }, () => Array(16).fill(0)),
+        tileSolid: [false, true, true, true, true],
+        scenes: [
+          {
+            name: "RadarIoT",
+            objects: [
+              { id: "grid", type: "plane3d", x: 0, y: 2.4, z: 8, w: 16, h: 0.1, d: 16, rotX: 0, rotY: 0, rotZ: 0, color: "#1e293b", sprite: "", gravity: false, solid: false, tag: "floor" },
+              { id: "objetoDetectado", type: "cube3d", x: 0, y: 0, z: 7, w: 2.2, h: 2.2, d: 2.2, rotX: 15, rotY: 25, rotZ: 0, color: "#10b981", sprite: "", gravity: false, solid: true, tag: "sensor" },
+              { id: "antena", type: "pyramid3d", x: 0, y: -1.7, z: 7, w: 0.9, h: 0.9, d: 0.9, rotX: 0, rotY: 0, rotZ: 0, color: "#f59e0b", sprite: "", gravity: false, solid: false, tag: "beacon" }
+            ]
+          }
+        ],
+        blocks: {
+          start: [
+            { type: "print_msg", msg: "Ajusta la distancia del sensor HC-SR04." }
+          ],
+          update: [
+            { type: "rotate_3d", target: "antena", rx: 0, ry: 140, rz: 0 },
+            { type: "if_dist", dist: 50, action: "alarm", sound: 1100 }
+          ]
+        },
+        code: `// Visualizador IoT 3D con Sensor Ultrasónico HC-SR04
+let alarmTimer = 0;
+
+function onStart() {
+  print("Ajusta la distancia del sensor HC-SR04 y el potenciómetro.");
+}
+
+function onUpdate(dt) {
+  let obj = getObject("objetoDetectado");
+  let ant = getObject("antena");
+  let dist = readDistance(); // 2 cm a 400 cm
+  let pot = readPot();       // 0 a 1023
+
+  // Mapear distancia (2..400cm) a profundidad Z (3.5..14)
+  obj.z = 3.5 + (dist / 400) * 10.5;
+  obj.rotY = (pot / 1023) * 360;
+  ant.z = obj.z;
+  ant.rotY += 140 * dt;
+
+  // Alerta de proximidad (< 50 cm)
+  if (dist < 50) {
+    obj.color = "#f43f5e";
+    setLed(255, 20, 60);
+    alarmTimer += dt;
+    if (alarmTimer > 0.35) {
+      alarmTimer = 0;
+      tone(1100, 60);
+    }
+  } else {
+    obj.color = "#10b981";
+    setLed(16, 185, 129);
+  }
+}`
+      },
+      {
+        id: "blank_project",
+        name: "5) Proyecto en Blanco",
+        tag: "2D / 3D • Limpio",
+        desc: "Escena limpia lista para crear tus propios sprites, tilemap, objetos 3D y scripts desde cero.",
+        screenId: "ssd1306",
+        boardId: "pico1",
+        hardware: ["arcade", "buzzer"],
+        tilemap: Array.from({ length: 10 }, () => Array(16).fill(0)),
+        tileSolid: [false, true, true, true, true],
+        scenes: [
+          {
+            name: "Menu",
+            objects: [
+              { id: "actor", type: "sprite", x: 58, y: 26, z: 0, w: 12, h: 12, d: 1, rotX: 0, rotY: 0, rotZ: 0, color: "#06b6d4", sprite: "hero", gravity: false, solid: true, tag: "player" }
+            ]
+          }
+        ],
+        blocks: {
+          start: [
+            { type: "print_msg", msg: "Listo para programar con bloques!" }
+          ],
+          update: [
+            { type: "if_btn", btn: "RIGHT", action: "move_x", target: "actor", val: 50 },
+            { type: "if_btn", btn: "LEFT", action: "move_x", target: "actor", val: -50 },
+            { type: "if_btn", btn: "UP", action: "move_y", target: "actor", val: -50 },
+            { type: "if_btn", btn: "DOWN", action: "move_y", target: "actor", val: 50 }
+          ]
+        },
+        code: `// Proyecto en Blanco - MicroScript
+function onStart() {
+  print("Listo para programar!");
+}
+
+function onUpdate(dt) {
+  let actor = getObject("actor");
+  if (!actor) return;
+  if (btn("RIGHT")) actor.x += 50 * dt;
+  if (btn("LEFT"))  actor.x -= 50 * dt;
+  if (btn("UP"))    actor.y -= 50 * dt;
+  if (btn("DOWN"))  actor.y += 50 * dt;
+}`
+      }
+    ];
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL Y PERSISTENCIA LOCALSTORAGE (100% OFFLINE)
+    // =========================================================================
+    const STORAGE_KEY = "microengine_offline_state_v3";
+
+    let state = {
+      projectName: "Pico Quest 2D",
+      boardId: "pico1",
+      screenId: "st7735",
+      scenes: [],
+      currentScene: 0,
+      selectedObjIdx: 0,
+      sprites: defaultSprites(),
+      selectedSprite: "hero",
+      spriteTool: "pencil",
+      selectedPaletteIdx: 2,
+      tilemap: [],
+      tileSolid: [false, true, true, true, true],
+      selectedTileBrush: 1,
+      blocks: { start: [], update: [] },
+      code: "",
+      hardware: normalizeHardwareList(["joystick", "arcade", "buzzer", "neopixel"]),
+      hwValues: {
+        joyX: 0, joyY: 0,
+        pot: 512,
+        distance: 140,
+        gyroX: 0, gyroY: 0,
+        ledR: 16, ledG: 185, ledB: 129,
+        ledDigitalOn: false
+      }
+    };
+
+    let runtime = {
+      status: "stopped",
+      snapshot: null,
+      compiledHooks: null,
+      keysDown: {},
+      vBtnsDown: {},
+      draggingObj: false,
+      dragOffset: { x: 0, y: 0 },
+      fps: 60,
+      frames: 0,
+      lastFpsTick: performance.now(),
+      lastFrameTime: performance.now(),
+      hubTemplateId: "pico_quest",
+      hubScreenId: "st7735",
+      exportLang: "cpp"
+    };
+
+    function saveStateLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const badge = document.getElementById("autoSaveStatus");
+        if (badge) {
+          badge.textContent = "● Local OK";
+          badge.style.color = "#10b981";
+        }
+      } catch (e) {}
+    }
+
+    function loadStateLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.scenes && parsed.scenes.length) {
+          parsed.hardware = normalizeHardwareList(parsed.hardware);
+          if (!parsed.blocks) parsed.blocks = { start: [], update: [] };
+          state = { ...state, ...parsed };
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    // =========================================================================
+    // 4. SINTETIZADOR DE AUDIO REAL (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+    // =========================================================================
+    let audioCtx = null;
+    function playTone(freq = 440, ms = 100) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(Math.max(40, Math.min(5000, freq)), audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + Math.max(0.02, ms / 1000));
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + Math.max(0.02, ms / 1000));
+
+        document.querySelectorAll(".buzzer-pulse-dot").forEach(dot => {
+          dot.style.opacity = "1";
+          clearTimeout(dot._timer);
+          dot._timer = setTimeout(() => { dot.style.opacity = "0.25"; }, ms);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. UTILIDADES DE ESCENA, PANTALLA Y CONSOLA
+    // =========================================================================
+    function getScreen() { return SCREENS.find(s => s.id === state.screenId) || SCREENS[3]; }
+    function getBoard() { return BOARDS[state.boardId] || BOARDS.pico1; }
+    function getScene() { return state.scenes[state.currentScene] || state.scenes[0]; }
+    function getSelectedObj() {
+      const sc = getScene();
+      return sc && sc.objects[state.selectedObjIdx] ? sc.objects[state.selectedObjIdx] : null;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function consolePrint(msg, level = "info") {
+      const box = document.getElementById("consoleOutput");
+      const line = document.createElement("div");
+      line.style.color = level === "error" ? "#fda4af" : level === "warn" ? "#fcd34d" : "#67e8f9";
+      line.textContent = `[${new Date().toLocaleTimeString().slice(0,8)}] ${msg}`;
+      box.appendChild(line);
+      if (box.children.length > 80) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updateRamMonitor() {
+      const scr = getScreen();
+      const brd = getBoard();
+      const fbKB = (scr.w * scr.h * scr.bpp) / 8 / 1024;
+      const spritesKB = Object.keys(state.sprites).length * 0.25;
+      const objsKB = getScene().objects.length * 0.15;
+      const totalKB = (fbKB + spritesKB + objsKB + 18.5).toFixed(1);
+      const lbl = document.getElementById("ramLabel");
+      lbl.textContent = `RAM: ${totalKB} / ${brd.ramKB} KB`;
+      lbl.style.color = parseFloat(totalKB) > brd.ramKB * 0.85 ? "#fda4af" : "#67e8f9";
+    }
+
+    // =========================================================================
+    // 6. EDITOR DE BLOQUES VISUALES (DESKTOP + MÓVIL TOUCH) -> MICROSCRIPT
+    // =========================================================================
+    function createDefaultBlock(type) {
+      const objs = getScene().objects;
+      const firstObj = objs[0]?.id || "player";
+      const secondObj = objs[1]?.id || firstObj;
+      switch (type) {
+        case "move_2d":     return { type, target: firstObj, vx: 40, vy: 0 };
+        case "joy_move":    return { type, target: firstObj, speedX: 70, speedY: 0 };
+        case "jump":        return { type, target: firstObj, force: 155 };
+        case "rotate_3d":   return { type, target: firstObj, rx: 0, ry: 60, rz: 0 };
+        case "set_pos":     return { type, target: firstObj, x: 20, y: 20 };
+        case "if_btn":      return { type, btn: "A", action: "jump", target: firstObj, val: 155 };
+        case "if_collide":  return { type, a: firstObj, b: secondObj, action: "collect", target: secondObj, sound: 1200 };
+        case "if_dist":     return { type, dist: 50, action: "alarm", sound: 1000 };
+        case "set_led":     return { type, r: 6, g: 182, b: 212 };
+        case "digital_led": return { type, state: 1 };
+        case "play_tone":   return { type, freq: 880, ms: 90 };
+        case "set_hud":     return { type, target: firstObj, text: "HOLA PICO" };
+        case "print_msg":   return { type, msg: "Evento ejecutado!" };
+        default:            return { type: "print_msg", msg: "Hola" };
+      }
+    }
+
+    function blockToJsLine(b, inUpdate) {
+      const dtMul = inUpdate ? " * dt" : "";
+      switch (b.type) {
+        case "move_2d":
+          return `  { let o = getObject("${b.target}"); if (o) { o.x += ${b.vx}${dtMul}; o.y += ${b.vy}${dtMul}; } }`;
+        case "joy_move":
+          return `  { let o = getObject("${b.target}"); if (o) { o.x += joyX() * ${b.speedX}${dtMul}; o.y += joyY() * ${b.speedY}${dtMul}; } }`;
+        case "jump":
+          return `  { let o = getObject("${b.target}"); if (o && o.grounded) { o.vy = -${Math.abs(b.force)}; } }`;
+        case "rotate_3d":
+          return `  { let o = getObject("${b.target}"); if (o) { o.rotX += ${b.rx}${dtMul}; o.rotY += ${b.ry}${dtMul}; o.rotZ += ${b.rz}${dtMul}; } }`;
+        case "set_pos":
+          return `  { let o = getObject("${b.target}"); if (o) { o.x = ${b.x}; o.y = ${b.y}; } }`;
+        case "if_btn": {
+          if (b.action === "move_x") return `  if (btn("${b.btn}")) { let o = getObject("${b.target}"); if (o) o.x += ${b.val}${dtMul}; }`;
+          if (b.action === "move_y") return `  if (btn("${b.btn}")) { let o = getObject("${b.target}"); if (o) o.y += ${b.val}${dtMul}; }`;
+          if (b.action === "jump")   return `  if (btn("${b.btn}")) { let o = getObject("${b.target}"); if (o && o.grounded) { o.vy = -${Math.abs(b.val)}; tone(760, 60); } }`;
+          if (b.action === "tone")   return `  if (btn("${b.btn}")) { tone(${Math.abs(b.val)}, 80); }`;
+          return `  if (btn("${b.btn}")) { setLed(6, 182, 212); }`;
+        }
+        case "if_collide": {
+          if (b.action === "collect") {
+            return `  { let a = getObject("${b.a}"), bObj = getObject("${b.b}"); if (collide(a, bObj)) { bObj.x = 12 + Math.random()*110; bObj.y = 12 + Math.random()*70; tone(${b.sound}, 80); setLed(245,158,11); } }`;
+          }
+          if (b.action === "reset") {
+            return `  { let a = getObject("${b.a}"), bObj = getObject("${b.b}"); if (collide(a, bObj)) { a.x = 16; a.y = 30; tone(${b.sound}, 180); setLed(244,63,94); } }`;
+          }
+          return `  { let a = getObject("${b.a}"), bObj = getObject("${b.b}"); if (collide(a, bObj)) { tone(${b.sound}, 90); } }`;
+        }
+        case "if_dist":
+          return `  if (readDistance() < ${b.dist}) { setLed(244, 63, 94); tone(${b.sound}, 50); } else { setLed(16, 185, 129); }`;
+        case "set_led":
+          return `  setLed(${b.r}, ${b.g}, ${b.b});`;
+        case "digital_led":
+          return `  digitalWrite("LED", ${b.state});`;
+        case "play_tone":
+          return `  tone(${b.freq}, ${b.ms});`;
+        case "set_hud":
+          return `  { let o = getObject("${b.target}"); if (o) o.text = ${JSON.stringify(b.text)}; }`;
+        case "print_msg":
+          return `  print(${JSON.stringify(b.msg)});`;
+        default:
+          return "";
+      }
+    }
+
+    function compileBlocksToCode(silent = false) {
+      const startLines = (state.blocks.start || []).map(b => blockToJsLine(b, false)).join("\n");
+      const updateLines = (state.blocks.update || []).map(b => blockToJsLine(b, true)).join("\n");
+
+      const generated = `// Código generado automáticamente desde Bloques Visuales
+function onStart() {
+${startLines || "  // Sin bloques al iniciar"}
+}
+
+function onUpdate(dt) {
+${updateLines || "  // Sin bloques en el bucle"}
+}`;
+      state.code = generated;
+      document.getElementById("codeEditor").value = generated;
+      updateLineNumbers();
+      saveStateLocal();
+      if (!silent) showToast("Bloques compilados a MicroScript");
+    }
+
+    function executeBlockInsertion(payload, targetSection, targetIndex = null) {
+      if (!payload || !targetSection) return;
+      if (payload.kind === "new") {
+        const newBlock = createDefaultBlock(payload.blockType);
+        if (targetIndex === null || targetIndex >= state.blocks[targetSection].length) {
+          state.blocks[targetSection].push(newBlock);
+        } else {
+          state.blocks[targetSection].splice(targetIndex, 0, newBlock);
+        }
+      } else if (payload.kind === "move") {
+        const srcArr = state.blocks[payload.section];
+        if (!srcArr || payload.index < 0 || payload.index >= srcArr.length) return;
+
+        const [movedItem] = srcArr.splice(payload.index, 1);
+        const dstArr = state.blocks[targetSection];
+
+        if (targetIndex === null) {
+          dstArr.push(movedItem);
+        } else {
+          let finalIdx = targetIndex;
+          if (payload.section === targetSection && payload.index < targetIndex) {
+            finalIdx = Math.max(0, targetIndex - 1);
+          }
+          dstArr.splice(finalIdx, 0, movedItem);
+        }
+      }
+
+      renderBlocksWorkspace();
+      if (document.getElementById("chkBlocksAutoSync").checked) {
+        compileBlocksToCode(true);
+      } else {
+        saveStateLocal();
+      }
+    }
+
+    function processBlockDrop(e, targetSection, targetIndex = null) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      document.querySelectorAll(".drag-over-hat").forEach(el => el.classList.remove("drag-over-hat"));
+      document.querySelectorAll(".drag-over-item").forEach(el => el.classList.remove("drag-over-item"));
+
+      const raw = e.dataTransfer.getData("text/plain");
+      if (!raw) return;
+
+      try {
+        const payload = JSON.parse(raw);
+        executeBlockInsertion(payload, targetSection, targetIndex);
+      } catch (err) {}
+    }
+
+    // Sistema táctil (Touch Drag & Drop) para teléfonos y tablets
+    let touchDragState = null;
+
+    function startTouchBlockDrag(e, payload, labelText, bgColor, sourceEl) {
+      if (e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const ghost = document.createElement("div");
+      ghost.className = "touch-drag-ghost";
+      ghost.style.background = bgColor || "#0284c7";
+      ghost.textContent = labelText;
+      ghost.style.left = `${touch.clientX - 40}px`;
+      ghost.style.top = `${touch.clientY - 22}px`;
+      document.body.appendChild(ghost);
+
+      if (sourceEl) sourceEl.classList.add("dragging");
+
+      touchDragState = {
+        payload,
+        ghost,
+        sourceEl,
+        moved: false,
+        startX: touch.clientX,
+        startY: touch.clientY
+      };
+    }
+
+    window.addEventListener("touchmove", (e) => {
+      if (!touchDragState) return;
+      const touch = e.touches[0];
+      if (Math.hypot(touch.clientX - touchDragState.startX, touch.clientY - touchDragState.startY) > 6) {
+        touchDragState.moved = true;
+      }
+      if (!touchDragState.moved) return;
+
+      e.preventDefault();
+      touchDragState.ghost.style.left = `${touch.clientX - 40}px`;
+      touchDragState.ghost.style.top = `${touch.clientY - 22}px`;
+
+      document.querySelectorAll(".drag-over-hat").forEach(el => el.classList.remove("drag-over-hat"));
+      document.querySelectorAll(".drag-over-item").forEach(el => el.classList.remove("drag-over-item"));
+
+      const underEl = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (!underEl) return;
+
+      const blockNode = underEl.closest(".code-block-node");
+      const hatGroup = underEl.closest(".hat-group");
+
+      if (blockNode && blockNode !== touchDragState.sourceEl) {
+        blockNode.classList.add("drag-over-item");
+      } else if (hatGroup) {
+        hatGroup.classList.add("drag-over-hat");
+      }
+    }, { passive: false });
+
+    window.addEventListener("touchend", (e) => {
+      if (!touchDragState) return;
+      const { payload, ghost, sourceEl, moved } = touchDragState;
+      ghost.remove();
+      if (sourceEl) sourceEl.classList.remove("dragging");
+
+      document.querySelectorAll(".drag-over-hat").forEach(el => el.classList.remove("drag-over-hat"));
+      document.querySelectorAll(".drag-over-item").forEach(el => el.classList.remove("drag-over-item"));
+
+      if (moved && e.changedTouches.length > 0) {
+        const touch = e.changedTouches[0];
+        const underEl = document.elementFromPoint(touch.clientX, touch.clientY);
+        if (underEl) {
+          const blockNode = underEl.closest(".code-block-node");
+          const hatGroup = underEl.closest(".hat-group");
+          if (blockNode) {
+            const sec = blockNode.dataset.section;
+            const idx = parseInt(blockNode.dataset.index, 10);
+            executeBlockInsertion(payload, sec, idx);
+          } else if (hatGroup) {
+            const sec = hatGroup.dataset.hatSection;
+            executeBlockInsertion(payload, sec, null);
+          }
+        }
+      }
+      touchDragState = null;
+    });
+
+    function renderBlocksWorkspace() {
+      const objNames = getScene().objects.map(o => o.id);
+      if (!objNames.length) objNames.push("player");
+
+      const renderObjSelect = (val, field) => {
+        const list = objNames.includes(val) ? objNames : [val, ...objNames];
+        return `<select class="blk-select" data-field="${field}">${list.map(n => `<option value="${n}" ${n === val ? "selected" : ""}>${n}</option>`).join("")}</select>`;
+      };
+
+      const renderList = (sectionKey, containerId) => {
+        const box = document.getElementById(containerId);
+        const hatGroup = box.closest(".hat-group");
+        const items = state.blocks[sectionKey] || [];
+
+        hatGroup.ondragover = (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          hatGroup.classList.add("drag-over-hat");
+        };
+        hatGroup.ondragleave = (e) => {
+          if (!hatGroup.contains(e.relatedTarget)) {
+            hatGroup.classList.remove("drag-over-hat");
+          }
+        };
+        hatGroup.ondrop = (e) => processBlockDrop(e, sectionKey, null);
+
+        if (!items.length) {
+          box.innerHTML = `<div style="font-size:11px;color:var(--text-dim);padding:10px;border:1px dashed var(--border);border-radius:8px;text-align:center;">Toca o arrastra bloques aquí.</div>`;
+          return;
+        }
+
+        box.innerHTML = "";
+        items.forEach((b, idx) => {
+          const el = document.createElement("div");
+          el.className = "code-block-node";
+          el.setAttribute("draggable", "true");
+          el.dataset.section = sectionKey;
+          el.dataset.index = idx;
+
+          let bg = "#0284c7";
+          let inner = "";
+
+          if (b.type === "move_2d") {
+            bg = "#0284c7";
+            inner = `<span>Mover</span> ${renderObjSelect(b.target, "target")} <span>vx:</span><input class="blk-input" style="width:46px;" type="number" data-field="vx" value="${b.vx}"> <span>vy:</span><input class="blk-input" style="width:46px;" type="number" data-field="vy" value="${b.vy}">`;
+          } else if (b.type === "joy_move") {
+            bg = "#0369a1";
+            inner = `<span>🕹️ Joystick</span> ${renderObjSelect(b.target, "target")} <span>X:</span><input class="blk-input" style="width:46px;" type="number" data-field="speedX" value="${b.speedX}"> <span>Y:</span><input class="blk-input" style="width:46px;" type="number" data-field="speedY" value="${b.speedY}">`;
+          } else if (b.type === "jump") {
+            bg = "#0ea5e9";
+            inner = `<span>⬆️ Saltar</span> ${renderObjSelect(b.target, "target")} <span>fuerza:</span><input class="blk-input" style="width:50px;" type="number" data-field="force" value="${b.force}">`;
+          } else if (b.type === "rotate_3d") {
+            bg = "#2563eb";
+            inner = `<span>🧊 Rotar 3D</span> ${renderObjSelect(b.target, "target")} <span>X:</span><input class="blk-input" style="width:42px;" type="number" data-field="rx" value="${b.rx}"> <span>Y:</span><input class="blk-input" style="width:42px;" type="number" data-field="ry" value="${b.ry}"> <span>Z:</span><input class="blk-input" style="width:42px;" type="number" data-field="rz" value="${b.rz}">`;
+          } else if (b.type === "set_pos") {
+            bg = "#1d4ed8";
+            inner = `<span>📍 Posición</span> ${renderObjSelect(b.target, "target")} <span>X:</span><input class="blk-input" style="width:44px;" type="number" data-field="x" value="${b.x}"> <span>Y:</span><input class="blk-input" style="width:44px;" type="number" data-field="y" value="${b.y}">`;
+          } else if (b.type === "if_btn") {
+            bg = "#d97706";
+            const btns = ["A","B","X","Y","LEFT","RIGHT","UP","DOWN","JOY"];
+            const acts = [
+              { id: "move_x", lbl: "mover X" },
+              { id: "move_y", lbl: "mover Y" },
+              { id: "jump",   lbl: "saltar" },
+              { id: "tone",   lbl: "sonar Hz" }
+            ];
+            inner = `<span>Si botón</span>
+              <select class="blk-select" data-field="btn">${btns.map(k => `<option value="${k}" ${k===b.btn?"selected":""}>${k}</option>`).join("")}</select>
+              <span>→</span>
+              <select class="blk-select" data-field="action">${acts.map(a => `<option value="${a.id}" ${a.id===b.action?"selected":""}>${a.lbl}</option>`).join("")}</select>
+              ${renderObjSelect(b.target, "target")}
+              <input class="blk-input" style="width:48px;" type="number" data-field="val" value="${b.val}">`;
+          } else if (b.type === "if_collide") {
+            bg = "#b45309";
+            const cActs = [
+              { id: "collect", lbl: "recoger B" },
+              { id: "reset",   lbl: "reiniciar A" },
+              { id: "beep",    lbl: "sonar" }
+            ];
+            inner = `<span>💥 Si</span> ${renderObjSelect(b.a, "a")} <span>toca</span> ${renderObjSelect(b.b, "b")}
+              <span>→</span>
+              <select class="blk-select" data-field="action">${cActs.map(a => `<option value="${a.id}" ${a.id===b.action?"selected":""}>${a.lbl}</option>`).join("")}</select>
+              <span>Hz:</span><input class="blk-input" style="width:48px;" type="number" data-field="sound" value="${b.sound}">`;
+          } else if (b.type === "if_dist") {
+            bg = "#92400e";
+            inner = `<span>📡 Si HC-SR04 &lt;</span><input class="blk-input" style="width:46px;" type="number" data-field="dist" value="${b.dist}"><span>cm → Hz:</span><input class="blk-input" style="width:48px;" type="number" data-field="sound" value="${b.sound}">`;
+          } else if (b.type === "set_led") {
+            bg = "#7c3aed";
+            inner = `<span>💡 RGB R:</span><input class="blk-input" style="width:44px;" type="number" min="0" max="255" data-field="r" value="${b.r}">
+              <span>G:</span><input class="blk-input" style="width:44px;" type="number" min="0" max="255" data-field="g" value="${b.g}">
+              <span>B:</span><input class="blk-input" style="width:44px;" type="number" min="0" max="255" data-field="b" value="${b.b}">`;
+          } else if (b.type === "digital_led") {
+            bg = "#6d28d9";
+            inner = `<span>🔴 LED:</span>
+              <select class="blk-select" data-field="state">
+                <option value="1" ${Number(b.state)===1?"selected":""}>ON</option>
+                <option value="0" ${Number(b.state)===0?"selected":""}>OFF</option>
+              </select>`;
+          } else if (b.type === "play_tone") {
+            bg = "#9333ea";
+            inner = `<span>🔊 Buzzer:</span><input class="blk-input" style="width:50px;" type="number" data-field="freq" value="${b.freq}"><span>Hz</span><input class="blk-input" style="width:44px;" type="number" data-field="ms" value="${b.ms}"><span>ms</span>`;
+          } else if (b.type === "set_hud") {
+            bg = "#059669";
+            inner = `<span>📺 Texto</span> ${renderObjSelect(b.target, "target")} <span>=</span> <input class="blk-input" style="width:100px;" type="text" data-field="text" value="${b.text}">`;
+          } else if (b.type === "print_msg") {
+            bg = "#047857";
+            inner = `<span>💬 Consola:</span> <input class="blk-input" style="width:155px;" type="text" data-field="msg" value="${b.msg}">`;
+          }
+
+          el.style.background = bg;
+          el.innerHTML = `<span class="drag-handle" title="Arrastrar bloque">⠿</span>${inner}
+            <div class="blk-actions">
+              <button class="blk-mini-btn" data-move="-1" title="Subir">↑</button>
+              <button class="blk-mini-btn" data-move="1" title="Bajar">↓</button>
+              <button class="blk-mini-btn" data-del="1" style="background:rgba(244,63,94,0.6);" title="Borrar">✕</button>
+            </div>`;
+
+          // Soporte táctil para arrastrar el bloque en celular desde su agarradera
+          const handle = el.querySelector(".drag-handle");
+          handle.addEventListener("touchstart", (e) => {
+            startTouchBlockDrag(e, { kind: "move", section: sectionKey, index: idx }, `⠿ Bloque (${b.type})`, bg, el);
+          }, { passive: true });
+
+          // Eventos Drag & Drop Mouse (Desktop)
+          el.ondragstart = (e) => {
+            if (["INPUT", "SELECT", "BUTTON"].includes(e.target.tagName)) {
+              e.preventDefault();
+              return;
+            }
+            el.classList.add("dragging");
+            e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "move", section: sectionKey, index: idx }));
+            e.dataTransfer.effectAllowed = "move";
+          };
+          el.ondragend = () => {
+            el.classList.remove("dragging");
+            document.querySelectorAll(".drag-over-hat").forEach(x => x.classList.remove("drag-over-hat"));
+            document.querySelectorAll(".drag-over-item").forEach(x => x.classList.remove("drag-over-item"));
+          };
+          el.ondragover = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = "move";
+            el.classList.add("drag-over-item");
+          };
+          el.ondragleave = () => {
+            el.classList.remove("drag-over-item");
+          };
+          el.ondrop = (e) => processBlockDrop(e, sectionKey, idx);
+
+          el.querySelectorAll("[data-field]").forEach(inp => {
+            inp.oninput = inp.onchange = (e) => {
+              const f = inp.dataset.field;
+              b[f] = inp.type === "number" ? (parseFloat(e.target.value) || 0) : e.target.value;
+              if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
+              else saveStateLocal();
+            };
+          });
+
+          el.querySelectorAll("[data-move]").forEach(btn => {
+            btn.onclick = () => {
+              const dir = parseInt(btn.dataset.move);
+              const ni = idx + dir;
+              if (ni >= 0 && ni < items.length) {
+                [items[idx], items[ni]] = [items[ni], items[idx]];
+                renderBlocksWorkspace();
+                if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
+              }
+            };
+          });
+
+          el.querySelector("[data-del]").onclick = () => {
+            items.splice(idx, 1);
+            renderBlocksWorkspace();
+            if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
+          };
+
+          box.appendChild(el);
+        });
+      };
+
+      renderList("start", "blocksStartList");
+      renderList("update", "blocksUpdateList");
+    }
+
+    // =========================================================================
+    // 7. INTÉRPRETE MICROSCRIPT CON SANDBOX Y API COMPLETA
+    // =========================================================================
+    const mainCanvas = document.getElementById("mainCanvas");
+    const ctx = mainCanvas.getContext("2d");
+
+    function compileScript(codeStr) {
+      try {
+        const wrapped = `
+          "use strict";
+          ${codeStr}
+          return {
+            onStart: typeof onStart === "function" ? onStart : null,
+            onUpdate: typeof onUpdate === "function" ? onUpdate : null
+          };
+        `;
+
+        const api = {
+          print: (v) => consolePrint(String(v)),
+          getObject: (name) => getScene().objects.find(o => o.id === name) || null,
+          spawn: (type, x = 20, y = 20, z = 6) => {
+            const sc = getScene();
+            const obj = {
+              id: `${type}_${sc.objects.length + 1}`,
+              type, x, y, z,
+              w: type.includes("3d") ? 1.5 : 10,
+              h: type.includes("3d") ? 1.5 : 10,
+              d: type.includes("3d") ? 1.5 : 1,
+              rotX: 15, rotY: 25, rotZ: 0,
+              color: "#22d3ee", sprite: "", gravity: false, solid: true, tag: "spawned"
+            };
+            sc.objects.push(obj);
+            return obj;
+          },
+          destroy: (obj) => {
+            if (!obj) return;
+            const sc = getScene();
+            sc.objects = sc.objects.filter(o => o !== obj);
+          },
+          collide: (a, b) => {
+            if (!a || !b) return false;
+            return (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
+          },
+          collideTile: (obj) => {
+            if (!obj) return false;
+            const scr = getScreen();
+            const tw = scr.w / 16, th = scr.h / 10;
+            const c0 = Math.max(0, Math.floor(obj.x / tw));
+            const c1 = Math.min(15, Math.floor((obj.x + obj.w - 0.1) / tw));
+            const r0 = Math.max(0, Math.floor(obj.y / th));
+            const r1 = Math.min(9, Math.floor((obj.y + obj.h - 0.1) / th));
+            for (let r = r0; r <= r1; r++) {
+              for (let c = c0; c <= c1; c++) {
+                const t = state.tilemap[r]?.[c] || 0;
+                if (t > 0 && state.tileSolid[t]) return true;
+              }
+            }
+            return false;
+          },
+          loadScene: (name) => {
+            const idx = state.scenes.findIndex(s => s.name === name);
+            if (idx !== -1) {
+              state.currentScene = idx;
+              renderScenesAndObjects();
+              consolePrint(`Escena cargada: ${name}`);
+            }
+          },
+          btn: (name) => checkButton(name),
+          joyX: () => state.hwValues.joyX,
+          joyY: () => state.hwValues.joyY,
+          readPot: () => state.hwValues.pot,
+          readDistance: () => state.hwValues.distance,
+          gyroX: () => state.hwValues.gyroX,
+          gyroY: () => state.hwValues.gyroY,
+          setLed: (r, g, b) => {
+            state.hwValues.ledR = r; state.hwValues.ledG = g; state.hwValues.ledB = b;
+            const rgb = `rgb(${r},${g},${b})`;
+            document.querySelectorAll(".neopixel-bulb").forEach(el => {
+              el.style.background = rgb;
+              el.style.boxShadow = `0 0 18px ${rgb}`;
+            });
+          },
+          digitalWrite: (nameOrPin, val) => {
+            const on = !!val;
+            state.hwValues.ledDigitalOn = on;
+            document.querySelectorAll(".digital-led-bulb").forEach(el => {
+              el.style.background = on ? "#f43f5e" : "#334155";
+              el.style.boxShadow = on ? "0 0 14px #f43f5e" : "none";
+            });
+          },
+          tone: (freq, ms) => playTone(freq, ms),
+          drawText: (txt, x, y, color = "#ffffff") => {
+            ctx.fillStyle = color;
+            ctx.font = "bold 9px monospace";
+            ctx.fillText(String(txt), x, y + 8);
+          },
+          clearScreen: (color = "#000000") => {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+          }
+        };
+
+        const factory = new Function(...Object.keys(api), wrapped);
+        runtime.compiledHooks = factory(...Object.values(api));
+        return true;
+      } catch (err) {
+        consolePrint(`Error de sintaxis: ${err.message}`, "error");
+        runtime.compiledHooks = null;
+        return false;
+      }
+    }
+
+    function checkButton(name) {
+      const k = String(name).toUpperCase();
+      if (runtime.vBtnsDown[k]) return true;
+      const d = runtime.keysDown;
+      if (k === "LEFT")  return !!(d["ArrowLeft"] || d["KeyA"]);
+      if (k === "RIGHT") return !!(d["ArrowRight"] || d["KeyD"]);
+      if (k === "UP")    return !!(d["ArrowUp"] || d["KeyW"]);
+      if (k === "DOWN")  return !!(d["ArrowDown"] || d["KeyS"]);
+      if (k === "A")     return !!(d["Space"] || d["KeyZ"] || d["Enter"]);
+      if (k === "B")     return !!(d["KeyX"] || d["ShiftLeft"]);
+      if (k === "X")     return !!d["KeyC"];
+      if (k === "Y")     return !!d["KeyV"];
+      if (k === "JOY")   return !!d["KeyE"];
+      return false;
+    }
+
+    // =========================================================================
+    // 8. MOTOR DE FÍSICAS 2D Y RENDERIZADO 2D / 3D POR SOFTWARE
+    // =========================================================================
+    function filterColor(hex, filterType) {
+      if (!filterType) return hex;
+      if (filterType === "mono") return "#ffffff";
+      if (filterType === "nokia") return "#1b2818";
+      if (filterType === "dmg") {
+        if (hex === "#1e293b" || hex === "#0f172a") return "#0f380f";
+        if (hex === "#10b981" || hex === "#06b6d4") return "#306230";
+        return "#0f380f";
+      }
+      return hex;
+    }
+
+    function stepPhysics2D(dt) {
+      const scr = getScreen();
+      const tw = scr.w / 16, th = scr.h / 10;
+
+      for (const obj of getScene().objects) {
+        if (obj.type.includes("3d") || obj.type === "text") continue;
+        if (obj.gravity) {
+          obj.vy = (obj.vy || 0) + 340 * dt;
+        }
+        obj.x += (obj.vx || 0) * dt;
+        obj.y += (obj.vy || 0) * dt;
+        obj.grounded = false;
+
+        if (obj.x < 0) obj.x = 0;
+        if (obj.x + obj.w > scr.w) obj.x = scr.w - obj.w;
+
+        if (obj.solid) {
+          const c0 = Math.max(0, Math.floor(obj.x / tw));
+          const c1 = Math.min(15, Math.floor((obj.x + obj.w - 0.1) / tw));
+          const rBot = Math.floor((obj.y + obj.h) / th);
+          if (rBot >= 0 && rBot < 10) {
+            for (let c = c0; c <= c1; c++) {
+              const t = state.tilemap[rBot][c];
+              if (t > 0 && state.tileSolid[t]) {
+                if ((obj.vy || 0) >= 0 && (obj.y + obj.h - (obj.vy || 0) * dt) <= rBot * th + 3) {
+                  obj.y = rBot * th - obj.h;
+                  obj.vy = 0;
+                  obj.grounded = true;
+                }
+              }
+            }
+          }
+        }
+
+        if (obj.y + obj.h > scr.h) {
+          obj.y = scr.h - obj.h;
+          obj.vy = 0;
+          obj.grounded = true;
+        }
+      }
+    }
+
+    function drawSpriteOnCtx(sprKey, x, y, w, h, fallbackColor, filterType) {
+      const spr = state.sprites[sprKey];
+      if (!spr) {
+        ctx.fillStyle = filterColor(fallbackColor, filterType);
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        return;
+      }
+      const sz = spr.size;
+      const pw = w / sz, ph = h / sz;
+      for (let py = 0; py < sz; py++) {
+        for (let px = 0; px < sz; px++) {
+          const idx = spr.pixels[py]?.[px] || 0;
+          if (idx > 0) {
+            let col = PALETTE[idx] || fallbackColor;
+            if (filterType === "ssd1306") col = (y + py * ph) < getScreen().h * 0.25 ? "#facc15" : "#38bdf8";
+            else col = filterColor(col, filterType);
+            ctx.fillStyle = col;
+            ctx.fillRect(Math.round(x + px * pw), Math.round(y + py * ph), Math.ceil(pw), Math.ceil(ph));
+          }
+        }
+      }
+    }
+
+    function rotate3D(vx, vy, vz, rx, ry, rz) {
+      const d2r = Math.PI / 180;
+      const ax = rx * d2r, ay = ry * d2r, az = rz * d2r;
+      let y1 = vy * Math.cos(ax) - vz * Math.sin(ax);
+      let z1 = vy * Math.sin(ax) + vz * Math.cos(ax);
+      let x2 = vx * Math.cos(ay) + z1 * Math.sin(ay);
+      let z2 = -vx * Math.sin(ay) + z1 * Math.cos(ay);
+      let x3 = x2 * Math.cos(az) - y1 * Math.sin(az);
+      let y3 = x2 * Math.sin(az) + y1 * Math.cos(az);
+      return { x: x3, y: y3, z: z2 };
+    }
+
+    function shadeHex(hex, factor) {
+      const clean = hex.replace("#", "");
+      if (clean.length !== 6) return hex;
+      const r = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(0,2), 16) * factor)));
+      const g = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(2,4), 16) * factor)));
+      const b = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(4,6), 16) * factor)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function render3DScene(scr) {
+      const w = scr.w, h = scr.h;
+      const fov = Math.min(w, h) * 0.95;
+      const project = (vx, vy, vz) => {
+        const z = Math.max(0.6, vz);
+        const s = fov / z;
+        return { x: w * 0.5 + vx * s, y: h * 0.5 + vy * s, z };
+      };
+
+      const objs = [...getScene().objects].sort((a, b) => (b.z || 6) - (a.z || 6));
+      const allPolys = [];
+
+      for (const obj of objs) {
+        const cx = obj.x || 0, cy = obj.y || 0, cz = Math.max(2.2, obj.z || 7);
+        const hw = (obj.w || 1.5) * 0.5, hh = (obj.h || 1.5) * 0.5, hd = (obj.d || 1.5) * 0.5;
+
+        if (obj.type === "plane3d") {
+          ctx.strokeStyle = filterColor(obj.color, scr.filter);
+          ctx.lineWidth = 1;
+          for (let gx = -hw; gx <= hw; gx += 2) {
+            const p1 = project(cx + gx, cy, cz - hd);
+            const p2 = project(cx + gx, cy, cz + hd);
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          }
+          for (let gz = -hd; gz <= hd; gz += 2) {
+            const p1 = project(cx - hw, cy, cz + gz);
+            const p2 = project(cx + hw, cy, cz + gz);
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          }
+          continue;
+        }
+
+        if (obj.type === "camera3d") continue;
+
+        let verts = [], faces = [];
+        if (obj.type === "pyramid3d") {
+          verts = [
+            { x: 0, y: -hh, z: 0 },
+            { x: -hw, y: hh, z: -hd }, { x: hw, y: hh, z: -hd },
+            { x: hw, y: hh, z: hd },   { x: -hw, y: hh, z: hd }
+          ];
+          faces = [
+            { idx: [0,1,2], light: 1.05 }, { idx: [0,2,3], light: 0.8 },
+            { idx: [0,3,4], light: 0.6 },  { idx: [0,4,1], light: 0.9 },
+            { idx: [1,4,3,2], light: 0.45 }
+          ];
+        } else {
+          verts = [
+            { x: -hw, y: -hh, z: -hd }, { x: hw, y: -hh, z: -hd },
+            { x: hw, y: hh, z: -hd },  { x: -hw, y: hh, z: -hd },
+            { x: -hw, y: -hh, z: hd },  { x: hw, y: -hh, z: hd },
+            { x: hw, y: hh, z: hd },   { x: -hw, y: hh, z: hd }
+          ];
+          faces = [
+            { idx: [0,1,2,3], light: 1.0 },
+            { idx: [4,5,6,7], light: 0.55 },
+            { idx: [0,1,5,4], light: 1.15 },
+            { idx: [2,3,7,6], light: 0.5 },
+            { idx: [0,3,7,4], light: 0.75 },
+            { idx: [1,2,6,5], light: 0.9 }
+          ];
+        }
+
+        const worldVerts = verts.map(v => {
+          const r = rotate3D(v.x, v.y, v.z, obj.rotX || 0, obj.rotY || 0, obj.rotZ || 0);
+          return { x: cx + r.x, y: cy + r.y, z: cz + r.z };
+        });
+
+        for (const f of faces) {
+          const avgZ = f.idx.reduce((acc, vi) => acc + worldVerts[vi].z, 0) / f.idx.length;
+          const pts = f.idx.map(vi => project(worldVerts[vi].x, worldVerts[vi].y, worldVerts[vi].z));
+          allPolys.push({ pts, avgZ, color: obj.color, light: f.light });
+        }
+      }
+
+      allPolys.sort((a, b) => b.avgZ - a.avgZ);
+      for (const poly of allPolys) {
+        ctx.beginPath();
+        poly.pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        if (!scr.filter) {
+          ctx.fillStyle = shadeHex(poly.color, poly.light);
+          ctx.fill();
+        }
+        ctx.strokeStyle = scr.filter ? filterColor(poly.color, scr.filter) : "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    function renderViewport() {
+      const scr = getScreen();
+      if (mainCanvas.width !== scr.w || mainCanvas.height !== scr.h) {
+        mainCanvas.width = scr.w;
+        mainCanvas.height = scr.h;
+      }
+
+      const maxDisplay = scr.w <= 160 ? 320 : 460;
+      const scale = Math.max(1, Math.floor(maxDisplay / scr.w));
+      mainCanvas.style.width = `${scr.w * scale}px`;
+      mainCanvas.style.height = `${scr.h * scale}px`;
+
+      ctx.fillStyle = scr.bg;
+      ctx.fillRect(0, 0, scr.w, scr.h);
+
+      if (document.getElementById("chkShowGrid").checked && runtime.status !== "running") {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.lineWidth = 0.5;
+        const stepX = scr.w / 16, stepY = scr.h / 10;
+        for (let x = 0; x <= scr.w; x += stepX) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,scr.h); ctx.stroke(); }
+        for (let y = 0; y <= scr.h; y += stepY) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(scr.w,y); ctx.stroke(); }
+      }
+
+      const tw = scr.w / 16, th = scr.h / 10;
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 16; c++) {
+          const tile = state.tilemap[r]?.[c] || 0;
+          if (tile > 0) {
+            const tileColors = ["", "#10b981", "#06b6d4", "#f59e0b", "#f43f5e"];
+            if (tile === 1 && state.sprites.brick) {
+              drawSpriteOnCtx("brick", c * tw, r * th, tw, th, "#10b981", scr.filter);
+            } else {
+              ctx.fillStyle = filterColor(tileColors[tile] || "#10b981", scr.filter);
+              ctx.fillRect(Math.floor(c * tw), Math.floor(r * th), Math.ceil(tw), Math.ceil(th));
+            }
+          }
+        }
+      }
+
+      const has3D = getScene().objects.some(o => o.type.includes("3d"));
+      if (has3D) render3DScene(scr);
+
+      getScene().objects.forEach((obj, idx) => {
+        if (obj.type.includes("3d")) return;
+        let col = obj.color;
+        if (scr.filter === "ssd1306") col = obj.y < scr.h * 0.25 ? "#facc15" : "#38bdf8";
+        else col = filterColor(col, scr.filter);
+
+        if (obj.type === "text") {
+          ctx.fillStyle = col;
+          ctx.font = `bold ${Math.max(8, Math.floor(scr.h / 13))}px monospace`;
+          ctx.fillText(obj.text || obj.id, Math.round(obj.x), Math.round(obj.y + 8));
+        } else if (obj.type === "sprite" && obj.sprite) {
+          drawSpriteOnCtx(obj.sprite, obj.x, obj.y, obj.w, obj.h, col, scr.filter);
+        } else {
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.round(obj.x), Math.round(obj.y), Math.round(obj.w), Math.round(obj.h));
+        }
+
+        if (runtime.status !== "running" && idx === state.selectedObjIdx) {
+          ctx.strokeStyle = "#22d3ee";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(obj.x) - 1, Math.round(obj.y) - 1, Math.round(obj.w) + 2, Math.round(obj.h) + 2);
+        }
+      });
+
+      if (scr.filter === "matrix") {
+        ctx.strokeStyle = "rgba(0,0,0,0.7)";
+        ctx.lineWidth = 0.4;
+        for (let x = 0; x <= scr.w; x++) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,scr.h); ctx.stroke(); }
+        for (let y = 0; y <= scr.h; y++) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(scr.w,y); ctx.stroke(); }
+      }
+    }
+
+    function tickSimulation(dt) {
+      stepPhysics2D(dt);
+      if (runtime.compiledHooks && runtime.compiledHooks.onUpdate) {
+        try {
+          runtime.compiledHooks.onUpdate(dt);
+        } catch (err) {
+          consolePrint(`Error en tiempo de ejecución: ${err.message}`, "error");
+          stopEngine();
+        }
+      }
+      updateInspectorValues();
+    }
+
+    function engineLoop(now) {
+      const dt = Math.min(0.05, (now - runtime.lastFrameTime) / 1000);
+      runtime.lastFrameTime = now;
+
+      if (runtime.status === "running") {
+        tickSimulation(dt);
+      }
+
+      renderViewport();
+
+      runtime.frames++;
+      if (now - runtime.lastFpsTick >= 500) {
+        runtime.fps = Math.round((runtime.frames * 1000) / (now - runtime.lastFpsTick));
+        runtime.frames = 0;
+        runtime.lastFpsTick = now;
+        document.getElementById("fpsLabel").textContent = `${runtime.fps} FPS`;
+      }
+      requestAnimationFrame(engineLoop);
+    }
+
+    // =========================================================================
+    // 9. CONTROLES PLAY / PAUSE / STEP / STOP Y ARRASTRE EN VIEWPORT
+    // =========================================================================
+    function playEngine() {
+      if (runtime.status === "running") return;
+      if (runtime.status === "stopped") {
+        state.code = document.getElementById("codeEditor").value;
+        saveStateLocal();
+        runtime.snapshot = JSON.stringify({ scenes: state.scenes, tilemap: state.tilemap });
+        if (!compileScript(state.code)) return;
+        if (runtime.compiledHooks?.onStart) {
+          try { runtime.compiledHooks.onStart(); } catch (e) { consolePrint(e.message, "error"); }
+        }
+      }
+      runtime.status = "running";
+      const tag = document.getElementById("simStatusTag");
+      tag.textContent = "▶ PLAY";
+      tag.style.color = "#34d399";
+      showToast("Juego ejecutándose");
+    }
+
+    function pauseEngine() {
+      if (runtime.status !== "running") return;
+      runtime.status = "paused";
+      const tag = document.getElementById("simStatusTag");
+      tag.textContent = "⏸ PAUSA";
+      tag.style.color = "#fcd34d";
+    }
+
+    function stopEngine() {
+      if (runtime.status === "stopped") return;
+      runtime.status = "stopped";
+      if (runtime.snapshot) {
+        const snap = JSON.parse(runtime.snapshot);
+        state.scenes = snap.scenes;
+        state.tilemap = snap.tilemap;
+        runtime.snapshot = null;
+        renderTilemapCanvas();
+      }
+      const tag = document.getElementById("simStatusTag");
+      tag.textContent = "EDICIÓN";
+      tag.style.color = "#fcd34d";
+      renderInspector();
+      showToast("Simulación detenida y restaurada");
+    }
+
+    mainCanvas.addEventListener("pointerdown", (e) => {
+      if (runtime.status === "running") return;
+      const rect = mainCanvas.getBoundingClientRect();
+      const scr = getScreen();
+      const mx = ((e.clientX - rect.left) / rect.width) * scr.w;
+      const my = ((e.clientY - rect.top) / rect.height) * scr.h;
+
+      const objs = getScene().objects;
+      for (let i = objs.length - 1; i >= 0; i--) {
+        const o = objs[i];
+        if (o.type.includes("3d")) continue;
+        if (mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h) {
+          state.selectedObjIdx = i;
+          runtime.draggingObj = true;
+          runtime.dragOffset = { x: mx - o.x, y: my - o.y };
+          renderScenesAndObjects();
+          renderInspector();
+          break;
+        }
+      }
+    });
+
+    mainCanvas.addEventListener("pointermove", (e) => {
+      if (!runtime.draggingObj) return;
+      const rect = mainCanvas.getBoundingClientRect();
+      const scr = getScreen();
+      const mx = ((e.clientX - rect.left) / rect.width) * scr.w;
+      const my = ((e.clientY - rect.top) / rect.height) * scr.h;
+      const obj = getSelectedObj();
+      if (obj) {
+        obj.x = Math.round(mx - runtime.dragOffset.x);
+        obj.y = Math.round(my - runtime.dragOffset.y);
+        updateInspectorValues();
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (runtime.draggingObj) {
+        runtime.draggingObj = false;
+        saveStateLocal();
+      }
+    });
+
+    // =========================================================================
+    // 10. RENDERIZADO DE UI: ESCENAS, OBJETOS, INSPECTOR Y PCB
+    // =========================================================================
+    function applyScreenUI(screenId) {
+      state.screenId = screenId;
+      document.getElementById("screenSelect").value = screenId;
+      const scr = getScreen();
+      document.getElementById("pcbTitle").textContent = `${scr.name} (${scr.w}×${scr.h}) • ${scr.bus}`;
+      const pcb = document.getElementById("pcbContainer");
+      pcb.className = scr.retro ? "pcb-module retro-dmg" : "pcb-module";
+
+      const pinsRow = document.getElementById("pcbPinsRow");
+      pinsRow.innerHTML = scr.pins.map(p => `<div class="solder-pin">${p}</div>`).join("");
+      updateRamMonitor();
+      saveStateLocal();
+    }
+
+    function renderScenesAndObjects() {
+      const sList = document.getElementById("scenesList");
+      sList.innerHTML = "";
+      state.scenes.forEach((sc, idx) => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:4px;align-items:center;";
+        const btn = document.createElement("button");
+        btn.className = `list-item ${idx === state.currentScene ? "active" : ""}`;
+        btn.innerHTML = `<span>🎬 ${sc.name}</span><span class="tag-badge">${sc.objects.length}</span>`;
+        btn.onclick = () => {
+          stopEngine();
+          state.currentScene = idx;
+          state.selectedObjIdx = 0;
+          renderScenesAndObjects();
+          renderInspector();
+          renderBlocksWorkspace();
+        };
+        row.appendChild(btn);
+
+        if (state.scenes.length > 1) {
+          const del = document.createElement("button");
+          del.textContent = "✕";
+          del.style.cssText = "color:#fda4af;padding:4px 6px;font-size:11px;";
+          del.onclick = () => {
+            state.scenes.splice(idx, 1);
+            state.currentScene = 0;
+            renderScenesAndObjects();
+            renderInspector();
+            saveStateLocal();
+          };
+          row.appendChild(del);
+        }
+        sList.appendChild(row);
+      });
+
+      const oList = document.getElementById("objectsList");
+      oList.innerHTML = "";
+      getScene().objects.forEach((obj, idx) => {
+        const btn = document.createElement("button");
+        btn.className = `list-item ${idx === state.selectedObjIdx ? "active" : ""}`;
+        btn.innerHTML = `
+          <span style="display:flex;align-items:center;gap:6px;">
+            <span style="width:9px;height:9px;border-radius:2px;background:${obj.color};display:inline-block;"></span>
+            <span style="font-family:var(--font-mono);">${obj.id}</span>
+          </span>
+          <span class="tag-badge">${obj.type}</span>
+        `;
+        btn.onclick = () => {
+          state.selectedObjIdx = idx;
+          renderScenesAndObjects();
+          renderInspector();
+        };
+        oList.appendChild(btn);
+      });
+      updateRamMonitor();
+    }
+
+    function renderInspector() {
+      const box = document.getElementById("inspectorPanel");
+      const obj = getSelectedObj();
+      if (!obj) {
+        box.innerHTML = `<div style="color:var(--text-dim);font-size:12px;text-align:center;padding:12px;">Ningún objeto seleccionado.</div>`;
+        return;
+      }
+
+      const spriteOpts = [`<option value="">Ninguno</option>`]
+        .concat(Object.keys(state.sprites).map(k => `<option value="${k}" ${obj.sprite === k ? "selected" : ""}>${k}</option>`))
+        .join("");
+
+      box.innerHTML = `
+        <div class="insp-grid-2">
+          <div>
+            <label class="field-label">Nombre / ID</label>
+            <input id="inpId" class="field-input" value="${obj.id}" />
+          </div>
+          <div>
+            <label class="field-label">Etiqueta (Tag)</label>
+            <input id="inpTag" class="field-input" value="${obj.tag || ""}" />
+          </div>
+        </div>
+        <label class="field-label">Posición (X, Y, Z)</label>
+        <div class="insp-grid">
+          <input id="inpX" type="number" step="1" class="field-input" value="${obj.x}" />
+          <input id="inpY" type="number" step="1" class="field-input" value="${obj.y}" />
+          <input id="inpZ" type="number" step="0.5" class="field-input" value="${obj.z || 0}" />
+        </div>
+        <label class="field-label">Escala / Tamaño (W, H, D)</label>
+        <div class="insp-grid">
+          <input id="inpW" type="number" step="1" class="field-input" value="${obj.w}" />
+          <input id="inpH" type="number" step="1" class="field-input" value="${obj.h}" />
+          <input id="inpD" type="number" step="0.5" class="field-input" value="${obj.d || 1}" />
+        </div>
+        <label class="field-label">Rotación 3D (° X, Y, Z)</label>
+        <div class="insp-grid">
+          <input id="inpRX" type="number" step="5" class="field-input" value="${obj.rotX || 0}" />
+          <input id="inpRY" type="number" step="5" class="field-input" value="${obj.rotY || 0}" />
+          <input id="inpRZ" type="number" step="5" class="field-input" value="${obj.rotZ || 0}" />
+        </div>
+        <div class="insp-grid-2">
+          <div>
+            <label class="field-label">Color</label>
+            <input id="inpCol" type="color" value="${obj.color}" style="width:100%;height:28px;background:none;border:none;cursor:pointer;" />
+          </div>
+          <div>
+            <label class="field-label">Sprite Asignado</label>
+            <select id="inpSpr" class="field-input">${spriteOpts}</select>
+          </div>
+        </div>
+        ${obj.type === "text" ? `
+          <div style="margin-bottom:8px;">
+            <label class="field-label">Texto HUD</label>
+            <input id="inpTxt" class="field-input" value="${obj.text || ""}" />
+          </div>` : ""}
+        <div style="display:flex;gap:12px;font-size:11px;margin-top:4px;">
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input id="inpGrav" type="checkbox" ${obj.gravity ? "checked" : ""} /> Gravedad 2D</label>
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input id="inpSolid" type="checkbox" ${obj.solid ? "checked" : ""} /> Colisión</label>
+        </div>
+      `;
+
+      const bind = (id, key, num = true) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.oninput = (e) => {
+          obj[key] = num ? (parseFloat(e.target.value) || 0) : e.target.value;
+          if (key === "id" || key === "color") {
+            renderScenesAndObjects();
+            renderBlocksWorkspace();
+          }
+          saveStateLocal();
+        };
+      };
+      bind("inpId", "id", false);
+      bind("inpTag", "tag", false);
+      bind("inpX", "x"); bind("inpY", "y"); bind("inpZ", "z");
+      bind("inpW", "w"); bind("inpH", "h"); bind("inpD", "d");
+      bind("inpRX", "rotX"); bind("inpRY", "rotY"); bind("inpRZ", "rotZ");
+      bind("inpCol", "color", false);
+      bind("inpTxt", "text", false);
+
+      document.getElementById("inpSpr").onchange = (e) => { obj.sprite = e.target.value; saveStateLocal(); };
+      document.getElementById("inpGrav").onchange = (e) => { obj.gravity = e.target.checked; saveStateLocal(); };
+      document.getElementById("inpSolid").onchange = (e) => { obj.solid = e.target.checked; saveStateLocal(); };
+    }
+
+    function updateInspectorValues() {
+      const obj = getSelectedObj();
+      if (!obj) return;
+      const setIfFree = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = Math.round(val * 10) / 10;
+      };
+      setIfFree("inpX", obj.x); setIfFree("inpY", obj.y); setIfFree("inpZ", obj.z || 0);
+      setIfFree("inpRX", obj.rotX || 0); setIfFree("inpRY", obj.rotY || 0); setIfFree("inpRZ", obj.rotZ || 0);
+    }
+
+    // =========================================================================
+    // 11. RACK DE HARDWARE REAL + ASISTENTE PASO A PASO
+    // =========================================================================
+    function renderHardwareRack() {
+      const rack = document.getElementById("hardwareRack");
+      rack.innerHTML = "";
+      if (!state.hardware.length) {
+        rack.innerHTML = `<div style="text-align:center;color:var(--text-dim);font-size:12px;padding:16px;border:1px dashed var(--border);border-radius:10px;">Sin componentes conectados.<br>Pulsa <b>+ Añadir</b>.</div>`;
+        return;
+      }
+
+      state.hardware.forEach(hw => {
+        const card = document.createElement("div");
+        card.className = "hw-card";
+        const rmBtn = `<button data-rm-uid="${hw.uid}" style="color:#fda4af;font-size:11px;font-weight:700;" title="Desconectar">✕</button>`;
+        const pinTag = `<div class="hw-pin-pill">📌 ${hw.pin}</div>`;
+
+        if (hw.type === "joystick") {
+          card.innerHTML = `
+            <div class="hw-card-head"><span style="color:#67e8f9;font-weight:700;">🕹️ ${hw.name}</span>${rmBtn}</div>
+            ${pinTag}
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="joy-base" data-joy-uid="${hw.uid}"><div class="joy-stick"></div></div>
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">
+                <div class="joy-coords">X: 0.00 | Y: 0.00</div>
+                <div style="font-size:10px;margin-top:4px;">Arrastra con el dedo/ratón</div>
+              </div>
+            </div>`;
+        } else if (hw.type === "arcade") {
+          card.innerHTML = `
+            <div class="hw-card-head"><span style="color:#34d399;font-weight:700;">🎮 ${hw.name}</span>${rmBtn}</div>
+            ${pinTag}
+            <div class="arcade-pad">
+              <button class="arcade-btn" data-vbtn="A">A</button>
+              <button class="arcade-btn" data-vbtn="B">B</button>
+              <button class="arcade-btn" data-vbtn="X">X</button>
+              <button class="arcade-btn" data-vbtn="Y">Y</button>
+            </div>`;
+        } else if (hw.type === "button") {
+          const btnKey = hw.name.toUpperCase();
+          card.innerHTML = `
+            <div class="hw-card-head"><span style="color:#34d399;font-weight:700;">🔘 ${hw.name}</span>${rmBtn}</div>
+            ${pinTag}
+            <button class="arcade-btn" data-vbtn="${btnKey}" data-vbtn-alt="A" style="width:100%;padding:8px;">PULSAR (${hw.name})</button>`;
+        } else if (hw.type === "pot") {
+          card.innerHTML = `
+            <div class="hw-card-head">
+              <span style="color:#fcd34d;font-weight:700;">🎛️ ${hw.name}</span>
+              <div><span class="pot-read" style="font-family:var(--font-mono);font-size:11px;margin-right:6px;">${state.hwValues.pot}</span>${rmBtn}</div>
+            </div>
+            ${pinTag}
+            <input class="pot-slider" type="range" min="0" max="1023" value="${state.hwValues.pot}" style="width:100%;accent-color:#f59e0b;" />`;
+        } else if (hw.type === "buzzer") {
+          card.innerHTML = `
+            <div class="hw-card-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="buzzer-pulse-dot" style="width:10px;height:10px;border-radius:50%;background:#a855f7;opacity:0.25;box-shadow:0 0 10px #a855f7;"></span>
+                <span style="color:#c4b5fd;font-weight:700;">🔊 ${hw.name}</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-beep-test" style="padding:2px 7px;font-size:10px;">Test</button>${rmBtn}
+              </div>
+            </div>
+            ${pinTag}`;
+        } else if (hw.type === "neopixel") {
+          const rgb = `rgb(${state.hwValues.ledR},${state.hwValues.ledG},${state.hwValues.ledB})`;
+          card.innerHTML = `
+            <div class="hw-card-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="neopixel-bulb" style="width:16px;height:16px;border-radius:50%;background:${rgb};box-shadow:0 0 14px ${rgb};border:1px solid #fff;"></span>
+                <span style="color:#f472b6;font-weight:700;">💡 ${hw.name}</span>
+              </div>
+              ${rmBtn}
+            </div>
+            ${pinTag}`;
+        } else if (hw.type === "led") {
+          const on = state.hwValues.ledDigitalOn;
+          card.innerHTML = `
+            <div class="hw-card-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="digital-led-bulb" style="width:14px;height:14px;border-radius:50%;background:${on ? "#f43f5e" : "#334155"};box-shadow:${on ? "0 0 14px #f43f5e" : "none"};border:1px solid #94a3b8;"></span>
+                <span style="color:#fda4af;font-weight:700;">🔴 ${hw.name}</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-toggle-led" style="padding:2px 7px;font-size:10px;">Toggle</button>${rmBtn}
+              </div>
+            </div>
+            ${pinTag}`;
+        } else if (hw.type === "ultrasonic") {
+          card.innerHTML = `
+            <div class="hw-card-head">
+              <span style="color:#2dd4bf;font-weight:700;">📡 ${hw.name}</span>
+              <div><span class="dist-read" style="font-family:var(--font-mono);font-size:11px;margin-right:6px;">${state.hwValues.distance} cm</span>${rmBtn}</div>
+            </div>
+            ${pinTag}
+            <input class="dist-slider" type="range" min="2" max="400" value="${state.hwValues.distance}" style="width:100%;accent-color:#14b8a6;" />`;
+        } else if (hw.type === "mpu6050") {
+          card.innerHTML = `
+            <div class="hw-card-head"><span style="color:#818cf8;font-weight:700;">🧭 ${hw.name}</span>${rmBtn}</div>
+            ${pinTag}
+            <div style="font-family:var(--font-mono);font-size:10px;display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span>Roll X:</span>
+                <input class="gyro-x-slider" type="range" min="-60" max="60" value="${state.hwValues.gyroX}" style="flex:1;accent-color:#818cf8;" />
+                <span class="gx-val">${state.hwValues.gyroX}°</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span>Pitch Y:</span>
+                <input class="gyro-y-slider" type="range" min="-60" max="60" value="${state.hwValues.gyroY}" style="flex:1;accent-color:#818cf8;" />
+                <span class="gy-val">${state.hwValues.gyroY}°</span>
+              </div>
+            </div>`;
+        }
+        rack.appendChild(card);
+      });
+
+      rack.querySelectorAll("[data-rm-uid]").forEach(b => {
+        b.onclick = () => {
+          state.hardware = state.hardware.filter(x => x.uid !== b.dataset.rmUid);
+          renderHardwareRack();
+          saveStateLocal();
+        };
+      });
+
+      rack.querySelectorAll(".joy-base").forEach(jb => {
+        const js = jb.querySelector(".joy-stick");
+        const coordsLbl = jb.parentElement.querySelector(".joy-coords");
+        let active = false;
+        const moveJoy = (cx, cy) => {
+          const r = jb.getBoundingClientRect();
+          const max = r.width / 2 - 14;
+          let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+          const d = Math.hypot(dx, dy);
+          if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
+          js.style.transform = `translate(${dx}px,${dy}px)`;
+          state.hwValues.joyX = +(dx / max).toFixed(2);
+          state.hwValues.joyY = +(dy / max).toFixed(2);
+          if (coordsLbl) coordsLbl.textContent = `X: ${state.hwValues.joyX} | Y: ${state.hwValues.joyY}`;
+        };
+        const resetJoy = () => {
+          active = false;
+          js.style.transform = "translate(0,0)";
+          state.hwValues.joyX = 0; state.hwValues.joyY = 0;
+          if (coordsLbl) coordsLbl.textContent = "X: 0.00 | Y: 0.00";
+        };
+        jb.onpointerdown = (e) => { active = true; jb.setPointerCapture(e.pointerId); moveJoy(e.clientX, e.clientY); };
+        jb.onpointermove = (e) => { if (active) moveJoy(e.clientX, e.clientY); };
+        jb.onpointerup = resetJoy; jb.onpointercancel = resetJoy;
+      });
+
+      rack.querySelectorAll("[data-vbtn]").forEach(b => {
+        const code = b.dataset.vbtn;
+        const alt = b.dataset.vbtnAlt;
+        b.onpointerdown = (e) => {
+          e.preventDefault();
+          runtime.vBtnsDown[code] = true;
+          if (alt) runtime.vBtnsDown[alt] = true;
+          b.classList.add("pressed");
+        };
+        const up = () => {
+          runtime.vBtnsDown[code] = false;
+          if (alt) runtime.vBtnsDown[alt] = false;
+          b.classList.remove("pressed");
+        };
+        b.onpointerup = up; b.onpointerleave = up; b.onpointercancel = up;
+      });
+
+      rack.querySelectorAll(".pot-slider").forEach(potS => {
+        potS.oninput = (e) => {
+          state.hwValues.pot = parseInt(e.target.value);
+          rack.querySelectorAll(".pot-read").forEach(lbl => lbl.textContent = state.hwValues.pot);
+        };
+      });
+      rack.querySelectorAll(".dist-slider").forEach(distS => {
+        distS.oninput = (e) => {
+          state.hwValues.distance = parseInt(e.target.value);
+          rack.querySelectorAll(".dist-read").forEach(lbl => lbl.textContent = `${state.hwValues.distance} cm`);
+        };
+      });
+      rack.querySelectorAll(".gyro-x-slider").forEach(gxS => {
+        gxS.oninput = (e) => {
+          state.hwValues.gyroX = parseInt(e.target.value);
+          rack.querySelectorAll(".gx-val").forEach(lbl => lbl.textContent = `${state.hwValues.gyroX}°`);
+        };
+      });
+      rack.querySelectorAll(".gyro-y-slider").forEach(gyS => {
+        gyS.oninput = (e) => {
+          state.hwValues.gyroY = parseInt(e.target.value);
+          rack.querySelectorAll(".gy-val").forEach(lbl => lbl.textContent = `${state.hwValues.gyroY}°`);
+        };
+      });
+      rack.querySelectorAll(".btn-beep-test").forEach(btn => { btn.onclick = () => playTone(660, 120); });
+      rack.querySelectorAll(".btn-toggle-led").forEach(btn => {
+        btn.onclick = () => {
+          state.hwValues.ledDigitalOn = !state.hwValues.ledDigitalOn;
+          renderHardwareRack();
+        };
+      });
+    }
+
+    function openHardwareWizard() {
+      const modal = document.getElementById("hwModal");
+      renderHardwareCatalogStep();
+      modal.classList.remove("hidden");
+    }
+
+    function renderHardwareCatalogStep() {
+      document.getElementById("hwModalTitle").textContent = "🔌 Paso 1/2: Elige el Componente";
+      const content = document.getElementById("hwModalContent");
+      content.innerHTML = `
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
+          Selecciona un módulo del catálogo para configurar su <b>nombre</b> y <b>pin físico (GPIO/ADC)</b>:
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;">
+          ${HW_CATALOG.map(h => `
+            <button class="select-card" data-pick-hw="${h.id}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:12px;color:#fff;">${h.icon} ${h.name}</strong>
+                <span class="tag-badge" style="color:#22d3ee;">Config →</span>
+              </div>
+              <div style="font-family:var(--font-mono);font-size:10px;color:#fcd34d;">Por defecto: ${h.defaultPin}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${h.desc}</div>
+            </button>
+          `).join("")}
+        </div>
+      `;
+
+      content.querySelectorAll("[data-pick-hw]").forEach(btn => {
+        btn.onclick = () => {
+          const item = HW_CATALOG.find(x => x.id === btn.dataset.pickHw);
+          if (item) renderHardwareConfigStep(item);
+        };
+      });
+    }
+
+    function renderHardwareConfigStep(item) {
+      document.getElementById("hwModalTitle").textContent = `${item.icon} Paso 2/2: ${item.name}`;
+      const content = document.getElementById("hwModalContent");
+
+      const countSame = state.hardware.filter(h => h.type === item.id).length;
+      const suggestedName = countSame === 0 ? item.defaultName : `${item.id}_${countSame + 1}`;
+      const pinList = PIN_OPTIONS[item.pinGroup] || PIN_OPTIONS.digital;
+      const usedPins = state.hardware.map(h => h.pin);
+
+      const pinOptionsHtml = pinList.map(p => {
+        const inUse = usedPins.includes(p);
+        return `<option value="${p}" ${p === item.defaultPin ? "selected" : ""}>${p}${inUse ? " (En uso)" : ""}</option>`;
+      }).join("") + `<option value="CUSTOM">✏️ Escribir pin personalizado...</option>`;
+
+      content.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <button id="btnHwBack" class="btn" style="padding:4px 10px;font-size:11px;">← Volver</button>
+          <span class="tag-badge" style="color:#34d399;">Placa: ${getBoard().name}</span>
+        </div>
+
+        <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;">
+          <div class="insp-grid-2" style="margin-bottom:0;">
+            <div>
+              <label class="field-label">Nombre / ID</label>
+              <input id="hwCfgName" class="field-input" value="${suggestedName}" placeholder="Ej: Boton_Salto" />
+            </div>
+            <div>
+              <label class="field-label">Pin Físico (GPIO / ADC)</label>
+              <select id="hwCfgPinSelect" class="field-input">${pinOptionsHtml}</select>
+            </div>
+          </div>
+
+          <div id="hwCustomPinBox" style="display:none;">
+            <label class="field-label">Pin Personalizado</label>
+            <input id="hwCfgCustomPin" class="field-input" placeholder="Ej: GP21 o GPIO18" />
+          </div>
+
+          <div>
+            <label class="field-label">Notas</label>
+            <input id="hwCfgNotes" class="field-input" value="${item.desc}" />
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+            <button id="btnHwCancel" class="btn">Cancelar</button>
+            <button id="btnHwConfirmAdd" class="btn btn-emerald" style="padding:8px 16px;">✓ Añadir al Rack</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btnHwBack").onclick = renderHardwareCatalogStep;
+      document.getElementById("btnHwCancel").onclick = () => document.getElementById("hwModal").classList.add("hidden");
+
+      const pinSelect = document.getElementById("hwCfgPinSelect");
+      const customBox = document.getElementById("hwCustomPinBox");
+      pinSelect.onchange = () => {
+        customBox.style.display = pinSelect.value === "CUSTOM" ? "block" : "none";
+      };
+
+      document.getElementById("btnHwConfirmAdd").onclick = () => {
+        const cleanName = document.getElementById("hwCfgName").value.trim() || suggestedName;
+        let chosenPin = pinSelect.value;
+        if (chosenPin === "CUSTOM") {
+          chosenPin = document.getElementById("hwCfgCustomPin").value.trim() || item.defaultPin;
+        }
+        const notes = document.getElementById("hwCfgNotes").value.trim();
+
+        state.hardware.push({
+          uid: `hw_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+          type: item.id,
+          name: cleanName,
+          pin: chosenPin,
+          notes
+        });
+
+        renderHardwareRack();
+        saveStateLocal();
+        document.getElementById("hwModal").classList.add("hidden");
+        showToast(`Añadido: ${cleanName}`);
+        consolePrint(`Hardware conectado: ${cleanName} en ${chosenPin}`);
+      };
+    }
+
+    // =========================================================================
+    // 12. EDITOR DE SPRITES PIXEL ART Y TILEMAP
+    // =========================================================================
+    const sprCanvas = document.getElementById("spriteCanvas");
+    const sprCtx = sprCanvas.getContext("2d");
+
+    function renderSpriteEditor() {
+      const sel = document.getElementById("spriteSelector");
+      sel.innerHTML = Object.keys(state.sprites).map(k => `<option value="${k}" ${k === state.selectedSprite ? "selected" : ""}>${k}</option>`).join("");
+
+      const spr = state.sprites[state.selectedSprite];
+      if (!spr) return;
+      document.getElementById("spriteSizeSelect").value = String(spr.size);
+      const cell = 256 / spr.size;
+
+      for (let y = 0; y < spr.size; y++) {
+        for (let x = 0; x < spr.size; x++) {
+          const idx = spr.pixels[y]?.[x] || 0;
+          sprCtx.fillStyle = idx === 0 ? ((x + y) % 2 === 0 ? "#0f172a" : "#1e293b") : PALETTE[idx];
+          sprCtx.fillRect(x * cell, y * cell, cell, cell);
+          sprCtx.strokeStyle = "rgba(255,255,255,0.08)";
+          sprCtx.strokeRect(x * cell, y * cell, cell, cell);
+        }
+      }
+    }
+
+    function floodFillSprite(spr, x, y, targetIdx, newIdx) {
+      if (targetIdx === newIdx || x < 0 || y < 0 || x >= spr.size || y >= spr.size) return;
+      if (spr.pixels[y][x] !== targetIdx) return;
+      spr.pixels[y][x] = newIdx;
+      floodFillSprite(spr, x + 1, y, targetIdx, newIdx);
+      floodFillSprite(spr, x - 1, y, targetIdx, newIdx);
+      floodFillSprite(spr, x, y + 1, targetIdx, newIdx);
+      floodFillSprite(spr, x, y - 1, targetIdx, newIdx);
+    }
+
+    let paintingSpr = false;
+    function handleSpritePaint(e) {
+      const spr = state.sprites[state.selectedSprite];
+      if (!spr) return;
+      const rect = sprCanvas.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * spr.size);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * spr.size);
+      if (x < 0 || y < 0 || x >= spr.size || y >= spr.size) return;
+
+      const colorToUse = state.spriteTool === "eraser" ? 0 : state.selectedPaletteIdx;
+      if (state.spriteTool === "bucket") {
+        floodFillSprite(spr, x, y, spr.pixels[y][x], colorToUse);
+      } else {
+        spr.pixels[y][x] = colorToUse;
+        if (document.getElementById("chkMirrorX").checked) {
+          spr.pixels[y][spr.size - 1 - x] = colorToUse;
+        }
+      }
+      renderSpriteEditor();
+      saveStateLocal();
+    }
+    sprCanvas.onpointerdown = (e) => { paintingSpr = true; handleSpritePaint(e); };
+    sprCanvas.onpointermove = (e) => { if (paintingSpr && state.spriteTool !== "bucket") handleSpritePaint(e); };
+    window.addEventListener("pointerup", () => { paintingSpr = false; paintingTile = false; });
+
+    const tmCanvas = document.getElementById("tilemapCanvas");
+    const tmCtx = tmCanvas.getContext("2d");
+
+    function renderTilemapCanvas() {
+      const cw = tmCanvas.width / 16, ch = tmCanvas.height / 10;
+      tmCtx.fillStyle = "#080c16";
+      tmCtx.fillRect(0, 0, tmCanvas.width, tmCanvas.height);
+      const cols = ["#0f172a", "#10b981", "#06b6d4", "#f59e0b", "#f43f5e"];
+
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 16; c++) {
+          const t = state.tilemap[r][c];
+          tmCtx.fillStyle = cols[t] || "#0f172a";
+          tmCtx.fillRect(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
+        }
+      }
+    }
+
+    let paintingTile = false;
+    function handleTilePaint(e) {
+      const rect = tmCanvas.getBoundingClientRect();
+      const c = Math.floor(((e.clientX - rect.left) / rect.width) * 16);
+      const r = Math.floor(((e.clientY - rect.top) / rect.height) * 10);
+      if (r >= 0 && r < 10 && c >= 0 && c < 16) {
+        state.tilemap[r][c] = state.selectedTileBrush;
+        state.tileSolid[state.selectedTileBrush] = document.getElementById("chkTileSolid").checked;
+        renderTilemapCanvas();
+        saveStateLocal();
+      }
+    }
+    tmCanvas.onpointerdown = (e) => { paintingTile = true; handleTilePaint(e); };
+    tmCanvas.onpointermove = (e) => { if (paintingTile) handleTilePaint(e); };
+
+    // =========================================================================
+    // 13. GESTOR DE PROYECTOS + EXPORTADOR CON DETECCIÓN DE LIBRERÍAS
+    // =========================================================================
+    function applyTemplate(tplId, overrideScreen = null) {
+      stopEngine();
+      const tpl = TEMPLATES.find(t => t.id === tplId) || TEMPLATES[0];
+      state.projectName = tpl.name.replace(/^\d+\)\s*/, "");
+      document.getElementById("projectTitleInput").value = state.projectName;
+      state.boardId = tpl.boardId;
+      document.getElementById("boardSelect").value = tpl.boardId;
+      state.scenes = JSON.parse(JSON.stringify(tpl.scenes));
+      state.currentScene = 0;
+      state.selectedObjIdx = 0;
+      state.tilemap = JSON.parse(JSON.stringify(tpl.tilemap));
+      state.tileSolid = [...tpl.tileSolid];
+      state.hardware = normalizeHardwareList(tpl.hardware);
+      state.blocks = JSON.parse(JSON.stringify(tpl.blocks || { start: [], update: [] }));
+      state.code = tpl.code;
+      document.getElementById("codeEditor").value = tpl.code;
+      updateLineNumbers();
+
+      applyScreenUI(overrideScreen || tpl.screenId);
+      renderScenesAndObjects();
+      renderInspector();
+      renderSpriteEditor();
+      renderTilemapCanvas();
+      renderBlocksWorkspace();
+      renderHardwareRack();
+      saveStateLocal();
+      consolePrint(`Plantilla "${state.projectName}" cargada.`);
+    }
+
+    function renderProjectHub() {
+      const tGrid = document.getElementById("hubTemplatesGrid");
+      tGrid.innerHTML = TEMPLATES.map(t => `
+        <button class="select-card ${t.id === runtime.hubTemplateId ? "selected" : ""}" data-tpl="${t.id}">
+          <div>
+            <span class="tag-badge" style="color:#67e8f9;">${t.tag}</span>
+            <h4 style="font-size:13px;font-weight:800;color:#fff;margin-top:6px;">${t.name}</h4>
+            <p style="font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.4;">${t.desc}</p>
+          </div>
+          <span style="font-family:var(--font-mono);font-size:10px;color:#34d399;">GPIO: ${t.hardware.length} módulos</span>
+        </button>
+      `).join("");
+
+      tGrid.querySelectorAll("[data-tpl]").forEach(b => {
+        b.onclick = () => {
+          runtime.hubTemplateId = b.dataset.tpl;
+          const found = TEMPLATES.find(x => x.id === runtime.hubTemplateId);
+          if (found) runtime.hubScreenId = found.screenId;
+          renderProjectHub();
+        };
+      });
+
+      const sList = document.getElementById("hubScreensList");
+      sList.innerHTML = SCREENS.map(s => {
+        const kb = ((s.w * s.h * s.bpp) / 8 / 1024).toFixed(1);
+        return `
+          <button class="select-card ${s.id === runtime.hubScreenId ? "selected-green" : ""}" data-scr="${s.id}" style="flex-direction:row;align-items:center;">
+            <div>
+              <div style="font-weight:700;font-size:12px;color:#fff;">${s.name}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${s.mode} • ${s.bus}</div>
+            </div>
+            <div style="text-align:right;font-family:var(--font-mono);">
+              <div style="color:#34d399;font-weight:700;font-size:12px;">${s.w}×${s.h}</div>
+              <div style="font-size:10px;color:var(--text-dim);">${kb} KB FB</div>
+            </div>
+          </button>`;
+      }).join("");
+
+      sList.querySelectorAll("[data-scr]").forEach(b => {
+        b.onclick = () => { runtime.hubScreenId = b.dataset.scr; renderProjectHub(); };
+      });
+    }
+
+    function getRequiredLibraries(lang) {
+      const scr = getScreen();
+      const brd = getBoard();
+      const libs = [];
+
+      if (lang === "py") {
+        libs.push({
+          name: "machine & time (Nativas MicroPython)",
+          desc: "Control de pines GPIO, PWM para Buzzer y lectura analógica ADC.",
+          cmd: "Incluido en el firmware oficial MicroPython"
+        });
+
+        if (scr.id === "ssd1306" || scr.id === "ssd1306_32") {
+          libs.push({ name: "ssd1306.py", desc: `Driver OLED SSD1306 I2C ${scr.w}×${scr.h}.`, cmd: "mpremote mip install ssd1306" });
+        } else if (scr.id === "sh1106") {
+          libs.push({ name: "sh1106.py", desc: "Driver OLED SH1106 I2C 128×64.", cmd: "Copiar sh1106.py a /lib en la placa" });
+        } else if (scr.id === "sh1107") {
+          libs.push({ name: "sh1107.py", desc: "Driver OLED SH1107 I2C 128×128.", cmd: "Copiar sh1107.py a /lib en la placa" });
+        } else if (scr.id === "ssd1309") {
+          libs.push({ name: "ssd1309.py", desc: "Driver OLED SSD1309 I2C 128×64.", cmd: "Instalar/copiar un driver SSD1309 compatible con MicroPython" });
+        } else if (scr.id === "nokia5110") {
+          libs.push({ name: "pcd8544_fb.py", desc: "Controlador LCD Nokia 5110 basado en FrameBuffer.", cmd: "Copiar pcd8544_fb.py a /lib" });
+        } else if (scr.id === "st7735") {
+          libs.push({ name: "st7735.py + framebuf", desc: "Driver SPI RGB565 para pantallas TFT 1.8\".", cmd: "Copiar st7735.py a /lib en la placa" });
+        } else if (scr.id === "ili9341") {
+          libs.push({ name: "ili9341.py (rdagger/micropython-ili9341)", desc: "Driver SPI rápido 320×240 para TFT ILI9341.", cmd: "Copiar ili9341.py a /lib en la placa" });
+        } else if (scr.id === "ws2812") {
+          libs.push({ name: "neopixel (Nativa RP2)", desc: "Control PIO para matriz LED WS2812B.", cmd: "import neopixel" });
+        } else if (scr.id === "webhd") {
+          libs.push({ name: "picodvi / framebuf", desc: "Salida de vídeo digital DVI/HDMI por PIO.", cmd: "Firmware CircuitPython / PicoDVI" });
+        }
+
+        if (state.hardware.some(h => h.type === "neopixel")) {
+          libs.push({ name: "neopixel", desc: "Control de color RGB para LEDs WS2812.", cmd: "import neopixel" });
+        }
+        if (state.hardware.some(h => h.type === "mpu6050")) {
+          libs.push({ name: "mpu6050.py (imu)", desc: "Lectura I2C de acelerómetro y giroscopio.", cmd: "Copiar imu.py / mpu6050.py a /lib" });
+        }
+        if (state.hardware.some(h => h.type === "ultrasonic")) {
+          libs.push({ name: "hcsr04.py", desc: "Medición de pulsos Echo/Trigger en microsegundos.", cmd: "Copiar hcsr04.py a /lib" });
+        }
+      } else {
+        libs.push({
+          name: `pico_stdlib (${brd.mcu} SDK)`,
+          desc: "Librería base de Raspberry Pi Pico SDK (GPIO, timers, stdio).",
+          cmd: "target_link_libraries(app pico_stdlib hardware_pwm hardware_adc)"
+        });
+
+        if (["ssd1306", "ssd1306_32", "sh1106", "sh1107", "ssd1309"].includes(scr.id)) {
+          const driverName = scr.id === "ssd1306_32" ? "ssd1306" : scr.id;
+          libs.push({
+            name: `${driverName} + hardware_i2c`,
+            desc: `Driver OLED I2C ${scr.w}×${scr.h}; configura SDA/SCL en GP4/GP5 o en los pines elegidos.`,
+            cmd: "target_link_libraries(app hardware_i2c)"
+          });
+        } else if (scr.id === "st7735" || scr.id === "ili9341" || scr.id === "nokia5110") {
+          libs.push({
+            name: "TFT_eSPI / LovyanGFX + hardware_spi",
+            desc: "Aceleración SPI con DMA para pantallas TFT a 60 FPS.",
+            cmd: "target_link_libraries(app hardware_spi hardware_dma)"
+          });
+        } else if (scr.id === "ws2812") {
+          libs.push({
+            name: "hardware_pio (ws2812.pio)",
+            desc: "Programa PIO para controlar matrices NeoPixel sin bloquear CPU.",
+            cmd: "target_link_libraries(app hardware_pio)"
+          });
+        } else if (scr.id === "webhd") {
+          libs.push({
+            name: "PicoDVI (Wren6991/PicoDVI)",
+            desc: "Generación de señal HDMI/DVI bit-banged por PIO.",
+            cmd: "target_link_libraries(app libdvi)"
+          });
+        }
+
+        if (state.hardware.some(h => h.type === "neopixel")) {
+          libs.push({ name: "hardware_pio (WS2812)", desc: "Protocolo de 800kHz para LED RGB NeoPixel.", cmd: "#include \"hardware/pio.h\"" });
+        }
+        if (state.hardware.some(h => h.type === "mpu6050")) {
+          libs.push({ name: "hardware_i2c (MPU6050)", desc: "Comunicación I2C con el sensor inercial.", cmd: "#include \"hardware/i2c.h\"" });
+        }
+      }
+
+      return libs;
+    }
+
+    function renderRequiredLibraries(lang) {
+      const scr = getScreen();
+      const brd = getBoard();
+      const libs = getRequiredLibraries(lang);
+
+      document.getElementById("libsTargetTag").textContent = `${brd.mcu} • ${scr.name}`;
+      const listEl = document.getElementById("requiredLibsList");
+      listEl.innerHTML = libs.map(l => `
+        <div class="lib-card">
+          <div style="font-weight:700;font-size:11px;color:#fff;">📚 ${l.name}</div>
+          <div style="font-size:10px;color:var(--text-muted);">${l.desc}</div>
+          <div class="lib-cmd">${l.cmd}</div>
+        </div>
+      `).join("");
+    }
+
+    function buildFirmwareCode(lang) {
+      const scr = getScreen();
+      const brd = getBoard();
+      const sc = getScene();
+      const libs = getRequiredLibraries(lang);
+      const hwComments = state.hardware.map(h => `${lang === "py" ? "#" : "//"} - ${h.name} [${h.type}] -> ${h.pin}`).join("\n");
+      const libComments = libs.map(l => `${lang === "py" ? "#" : "//"} * ${l.name}: ${l.cmd}`).join("\n");
+
+      if (lang === "py") {
+        return `# MicroEngine Export — MicroPython (${brd.name})
+# Pantalla: ${scr.name} (${scr.w}x${scr.h}) | Bus: ${scr.bus}
+#
+# LIBRERÍAS NECESARIAS:
+${libComments}
+#
+# HARDWARE CONECTADO:
+${hwComments || "# - Ninguno"}
+from machine import Pin, PWM, ADC
+import time
+
+btn_a = Pin(10, Pin.IN, Pin.PULL_UP)
+buzzer = PWM(Pin(15))
+joy_x = ADC(26)
+
+def tone(freq, ms):
+    buzzer.freq(int(freq))
+    buzzer.duty_u16(32768)
+    time.sleep_ms(int(ms))
+    buzzer.duty_u16(0)
+
+TILEMAP = [
+${state.tilemap.map(r => "    " + JSON.stringify(r) + ",").join("\n")}
+]
+
+OBJECTS = [
+${sc.objects.map(o => `    {"id": "${o.id}", "type": "${o.type}", "x": ${o.x}, "y": ${o.y}, "z": ${o.z || 0}, "w": ${o.w}, "h": ${o.h}},`).join("\n")}
+]
+
+print("Iniciando ${state.projectName} en ${brd.mcu}...")
+while True:
+    time.sleep_ms(16)
+`;
+      }
+      return `// MicroEngine Export — C++ Pico SDK (${brd.name} • ${brd.mcu})
+// Pantalla Objetivo: ${scr.name} (${scr.w}x${scr.h}) | Bus: ${scr.bus}
+//
+// LIBRERÍAS NECESARIAS (CMakeLists.txt / Includes):
+${libComments}
+//
+// HARDWARE CONECTADO:
+${hwComments || "// - Ninguno"}
+#include "pico/stdlib.h"
+#include "hardware/pwm.h"
+#include "hardware/adc.h"
+#include <cstdint>
+
+constexpr int SCREEN_W = ${scr.w};
+constexpr int SCREEN_H = ${scr.h};
+uint16_t framebuffer[SCREEN_W * SCREEN_H];
+
+const uint8_t TILEMAP[10][16] = {
+${state.tilemap.map(r => "    {" + r.join(",") + "},").join("\n")}
+};
+
+struct GameObject {
+    const char* id;
+    float x, y, z, w, h, d;
+};
+
+GameObject sceneObjects[] = {
+${sc.objects.map(o => `    {"${o.id}", ${o.x}f, ${o.y}f, ${o.z || 0}f, ${o.w}f, ${o.h}f, ${o.d || 1}f},`).join("\n")}
+};
+
+void tone(uint freq, uint ms) {
+    gpio_set_function(15, GPIO_FUNC_PWM);
+    uint slice = pwm_gpio_to_slice_num(15);
+    pwm_set_wrap(slice, 125000000 / freq);
+    pwm_set_chan_level(slice, PWM_CHAN_B, (125000000 / freq) / 2);
+    pwm_set_enabled(slice, true);
+    sleep_ms(ms);
+    pwm_set_enabled(slice, false);
+}
+
+int main() {
+    stdio_init_all();
+    adc_init();
+    adc_gpio_init(26);
+    while (true) {
+        // Loop 60 Hz
+        sleep_ms(16);
+    }
+    return 0;
+}`;
+    }
+
+    function updateLineNumbers() {
+      const ed = document.getElementById("codeEditor");
+      const lines = ed.value.split("\n").length;
+      document.getElementById("lineNumbers").innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join("<br>");
+    }
+
+    // =========================================================================
+    // 14. INICIALIZACIÓN DE EVENTOS Y ARRANQUE
+    // =========================================================================
+    function init() {
+      const scrSel = document.getElementById("screenSelect");
+      scrSel.innerHTML = SCREENS.map(s => `<option value="${s.id}">${s.name} (${s.w}×${s.h})</option>`).join("");
+      scrSel.onchange = (e) => applyScreenUI(e.target.value);
+
+      document.getElementById("boardSelect").onchange = (e) => {
+        state.boardId = e.target.value;
+        updateRamMonitor();
+        saveStateLocal();
+      };
+      document.getElementById("projectTitleInput").oninput = (e) => {
+        state.projectName = e.target.value;
+        saveStateLocal();
+      };
+
+      document.getElementById("btnPlay").onclick = playEngine;
+      document.getElementById("btnPause").onclick = pauseEngine;
+      document.getElementById("btnStop").onclick = stopEngine;
+      document.getElementById("btnStep").onclick = () => {
+        if (runtime.status === "stopped") {
+          compileScript(document.getElementById("codeEditor").value);
+        }
+        tickSimulation(1 / 60);
+        showToast("Avanzado 1 fotograma (16.6 ms)");
+      };
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+          if (btn.dataset.tab === "blocks") renderBlocksWorkspace();
+        };
+      });
+
+      // Botones y Drag & Drop (Mouse + Táctil Celular) desde la Paleta de Bloques
+      document.querySelectorAll("[data-add-block]").forEach(btn => {
+        const type = btn.dataset.addBlock;
+        btn.onclick = () => {
+          const blk = createDefaultBlock(type);
+          const targetArr = type === "print_msg" ? state.blocks.start : state.blocks.update;
+          targetArr.push(blk);
+          renderBlocksWorkspace();
+          if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
+        };
+        btn.ondragstart = (e) => {
+          e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "new", blockType: type }));
+          e.dataTransfer.effectAllowed = "copy";
+        };
+        btn.addEventListener("touchstart", (e) => {
+          startTouchBlockDrag(e, { kind: "new", blockType: type }, btn.firstElementChild.textContent, btn.style.background, null);
+        }, { passive: true });
+      });
+
+      document.getElementById("btnCompileBlocksNow").onclick = () => compileBlocksToCode(false);
+      document.getElementById("btnResetBlocks").onclick = () => {
+        state.blocks = { start: [], update: [] };
+        renderBlocksWorkspace();
+        if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
+      };
+
+      document.getElementById("btnNewScene").onclick = () => {
+        const n = state.scenes.length + 1;
+        state.scenes.push({ name: `Escena${n}`, objects: [] });
+        state.currentScene = state.scenes.length - 1;
+        renderScenesAndObjects();
+        renderInspector();
+        renderBlocksWorkspace();
+        saveStateLocal();
+      };
+
+      document.getElementById("addObjSelect").onchange = (e) => {
+        const type = e.target.value;
+        if (!type) return;
+        e.target.value = "";
+        const sc = getScene();
+        const is3d = type.includes("3d");
+        const obj = {
+          id: `${type}_${sc.objects.length + 1}`,
+          type,
+          text: type === "text" ? "NUEVO TEXTO" : undefined,
+          x: is3d ? 0 : 28,
+          y: is3d ? (type === "plane3d" ? 2.2 : 0) : 28,
+          z: is3d ? 7 : 0,
+          w: is3d ? (type === "plane3d" ? 12 : 1.8) : 12,
+          h: is3d ? 1.8 : 12,
+          d: is3d ? (type === "plane3d" ? 12 : 1.8) : 1,
+          rotX: is3d && type !== "plane3d" ? 15 : 0,
+          rotY: is3d && type !== "plane3d" ? 25 : 0,
+          rotZ: 0,
+          color: is3d ? "#8b5cf6" : "#06b6d4",
+          sprite: type === "sprite" ? "hero" : "",
+          gravity: false,
+          solid: true,
+          tag: type
+        };
+        sc.objects.push(obj);
+        state.selectedObjIdx = sc.objects.length - 1;
+        renderScenesAndObjects();
+        renderInspector();
+        renderBlocksWorkspace();
+        saveStateLocal();
+      };
+
+      document.getElementById("btnDeleteObj").onclick = () => {
+        const sc = getScene();
+        if (!sc.objects.length) return;
+        sc.objects.splice(state.selectedObjIdx, 1);
+        state.selectedObjIdx = Math.max(0, state.selectedObjIdx - 1);
+        renderScenesAndObjects();
+        renderInspector();
+        renderBlocksWorkspace();
+        saveStateLocal();
+      };
+
+      const palBox = document.getElementById("paletteContainer");
+      PALETTE.forEach((hex, idx) => {
+        const sw = document.createElement("button");
+        sw.className = `swatch ${idx === state.selectedPaletteIdx ? "active" : ""}`;
+        sw.style.background = hex || "#090d16";
+        if (!hex) sw.textContent = "×";
+        sw.onclick = () => {
+          state.selectedPaletteIdx = idx;
+          state.spriteTool = idx === 0 ? "eraser" : "pencil";
+          palBox.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
+          sw.classList.add("active");
+        };
+        palBox.appendChild(sw);
+      });
+
+      document.getElementById("spriteSelector").onchange = (e) => { state.selectedSprite = e.target.value; renderSpriteEditor(); };
+      document.getElementById("spriteSizeSelect").onchange = (e) => {
+        const sz = parseInt(e.target.value);
+        state.sprites[state.selectedSprite] = { size: sz, pixels: Array.from({ length: sz }, () => Array(sz).fill(0)) };
+        renderSpriteEditor();
+        saveStateLocal();
+      };
+      document.getElementById("btnAddSprite").onclick = () => {
+        const name = `spr_${Object.keys(state.sprites).length + 1}`;
+        state.sprites[name] = { size: 8, pixels: Array.from({ length: 8 }, () => Array(8).fill(0)) };
+        state.selectedSprite = name;
+        renderSpriteEditor();
+        renderInspector();
+        saveStateLocal();
+      };
+      document.getElementById("toolPencil").onclick = () => { state.spriteTool = "pencil"; showToast("Herramienta: Lápiz"); };
+      document.getElementById("toolEraser").onclick = () => { state.spriteTool = "eraser"; showToast("Herramienta: Borrador"); };
+      document.getElementById("toolBucket").onclick = () => { state.spriteTool = "bucket"; showToast("Herramienta: Bote de pintura"); };
+      document.getElementById("btnClearSprite").onclick = () => {
+        const spr = state.sprites[state.selectedSprite];
+        spr.pixels = Array.from({ length: spr.size }, () => Array(spr.size).fill(0));
+        renderSpriteEditor();
+        saveStateLocal();
+      };
+
+      const tileDefs = [
+        { id: 0, label: "Vacío", col: "#0f172a" },
+        { id: 1, label: "Suelo", col: "#10b981" },
+        { id: 2, label: "Bloque", col: "#06b6d4" },
+        { id: 3, label: "Oro", col: "#f59e0b" },
+        { id: 4, label: "Lava", col: "#f43f5e" }
+      ];
+      const tbBox = document.getElementById("tileBrushes");
+      tileDefs.forEach(td => {
+        const b = document.createElement("button");
+        b.className = `btn ${td.id === 1 ? "btn-cyan" : ""}`;
+        b.innerHTML = `<span style="width:10px;height:10px;border-radius:2px;background:${td.col};display:inline-block;"></span><span>${td.label}</span>`;
+        b.onclick = () => {
+          state.selectedTileBrush = td.id;
+          tbBox.querySelectorAll(".btn").forEach(x => x.classList.remove("btn-cyan"));
+          b.classList.add("btn-cyan");
+        };
+        tbBox.appendChild(b);
+      });
+      document.getElementById("btnClearTiles").onclick = () => {
+        state.tilemap = Array.from({ length: 10 }, () => Array(16).fill(0));
+        renderTilemapCanvas();
+        saveStateLocal();
+      };
+
+      const codeEd = document.getElementById("codeEditor");
+      codeEd.oninput = () => { state.code = codeEd.value; updateLineNumbers(); saveStateLocal(); };
+      codeEd.onscroll = () => { document.getElementById("lineNumbers").scrollTop = codeEd.scrollTop; };
+      document.querySelectorAll(".api-chip").forEach(ch => {
+        ch.onclick = () => {
+          codeEd.value += "\n" + ch.dataset.insert;
+          state.code = codeEd.value;
+          updateLineNumbers();
+          saveStateLocal();
+        };
+      });
+      document.getElementById("btnClearConsole").onclick = () => { document.getElementById("consoleOutput").innerHTML = ""; };
+
+      const hubModal = document.getElementById("hubModal");
+      document.getElementById("btnOpenHub").onclick = () => { renderProjectHub(); hubModal.classList.remove("hidden"); };
+      document.getElementById("btnCloseHub").onclick = () => hubModal.classList.add("hidden");
+      document.getElementById("btnStartTemplate").onclick = () => {
+        applyTemplate(runtime.hubTemplateId, runtime.hubScreenId);
+        hubModal.classList.add("hidden");
+      };
+      document.getElementById("btnDuplicateProject").onclick = () => {
+        state.projectName += " (Copia)";
+        document.getElementById("projectTitleInput").value = state.projectName;
+        saveStateLocal();
+        hubModal.classList.add("hidden");
+        showToast("Proyecto duplicado");
+      };
+      document.getElementById("btnExportJson").onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${state.projectName.toLowerCase().replace(/\s+/g, "_")}.json`;
+        a.click();
+      };
+      document.getElementById("inputImportJson").onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            data.hardware = normalizeHardwareList(data.hardware);
+            state = { ...state, ...data };
+            saveStateLocal();
+            location.reload();
+          } catch (err) {
+            showToast("JSON inválido");
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      // Modal Hardware Wizard
+      document.getElementById("btnAddHardware").onclick = openHardwareWizard;
+      document.getElementById("btnCloseHwModal").onclick = () => document.getElementById("hwModal").classList.add("hidden");
+
+      // Modal Exportador con Librerías Necesarias
+      const expModal = document.getElementById("exportModal");
+      const refreshExportModal = () => {
+        renderRequiredLibraries(runtime.exportLang);
+        document.getElementById("exportTextarea").value = buildFirmwareCode(runtime.exportLang);
+      };
+
+      document.getElementById("btnExportModal").onclick = () => {
+        refreshExportModal();
+        expModal.classList.remove("hidden");
+      };
+      document.getElementById("btnCloseExportModal").onclick = () => expModal.classList.add("hidden");
+      document.getElementById("expTabCpp").onclick = () => {
+        runtime.exportLang = "cpp";
+        document.getElementById("expTabCpp").className = "btn btn-cyan";
+        document.getElementById("expTabPy").className = "btn";
+        refreshExportModal();
+      };
+      document.getElementById("expTabPy").onclick = () => {
+        runtime.exportLang = "py";
+        document.getElementById("expTabPy").className = "btn btn-cyan";
+        document.getElementById("expTabCpp").className = "btn";
+        refreshExportModal();
+      };
+      document.getElementById("btnCopyCode").onclick = () => {
+        const ta = document.getElementById("exportTextarea");
+        ta.select();
+        document.execCommand("copy");
+        showToast("Código copiado al portapapeles");
+      };
+      document.getElementById("btnDownloadCode").onclick = () => {
+        const ext = runtime.exportLang === "cpp" ? "cpp" : "py";
+        const blob = new Blob([document.getElementById("exportTextarea").value], { type: "text/plain" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `microengine_firmware.${ext}`;
+        a.click();
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+        runtime.keysDown[e.code] = true;
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+      });
+      window.addEventListener("keyup", (e) => { runtime.keysDown[e.code] = false; });
+
+      if (loadStateLocal()) {
+        document.getElementById("projectTitleInput").value = state.projectName;
+        document.getElementById("boardSelect").value = state.boardId;
+        document.getElementById("codeEditor").value = state.code;
+        updateLineNumbers();
+        applyScreenUI(state.screenId);
+        renderScenesAndObjects();
+        renderInspector();
+        renderSpriteEditor();
+        renderTilemapCanvas();
+        renderBlocksWorkspace();
+        renderHardwareRack();
+        hubModal.classList.add("hidden");
+        consolePrint("Sesión restaurada desde memoria local (Offline).");
+      } else {
+        applyTemplate("pico_quest");
+        renderProjectHub();
+      }
+
+      requestAnimationFrame(engineLoop);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
