@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MicroEngine IDE — 2D/3D Engine, Bloques, MicroScript & Electrónica</title>
+  <title>MicroEngine beta 2 — 2D/3D Engine, Bloques, MicroScript & Electrónica</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 + GLTFLoader para motor 3D real -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -48,12 +48,22 @@
       min-height: calc(100vh - 54px);
     }
     @media (max-width: 1120px) {
-      .workspace-grid { grid-template-columns: 1fr; }
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        padding-bottom: 60px;
+      }
+      .mobile-panel { display: none !important; }
+      .mobile-panel.mobile-active { display: flex !important; }
+    }
+    .mobile-nav-bar { display: none; }
+    @media (max-width: 1120px) {
+      .mobile-nav-bar { display: flex; }
     }
 
     canvas.pixelated {
       image-rendering: pixelated;
       image-rendering: crisp-edges;
+      touch-action: none;
     }
 
     /* PCB & Bezel */
@@ -143,13 +153,18 @@
     .tok-num { color: #fb923c; }
     .tok-com { color: #64748b; font-style: italic; }
 
-    /* Drag & Drop Blocks */
+    /* Drag & Drop Blocks (PC, Celular y Tablet) */
     .block-node {
       transition: transform 0.12s ease, opacity 0.12s ease;
       user-select: none;
     }
-    .block-node.dragging { opacity: 0.4; }
+    .block-node.dragging { opacity: 0.45; transform: scale(0.98); }
     .block-node.drag-over { border-top: 3px solid #22d3ee; }
+    .block-drag-handle {
+      touch-action: none;
+      cursor: grab;
+    }
+    .block-drag-handle:active { cursor: grabbing; }
 
     /* Joystick */
     .joy-base {
@@ -174,9 +189,7 @@
 </head>
 <body>
 
-  <!-- ========================================================= -->
-  <!-- TOPBAR / BARRA DE HERRAMIENTAS GLOBAL                     -->
-  <!-- ========================================================= -->
+  <!-- TOPBAR -->
   <header class="bg-[#111827] border-b border-[#263349] px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
     <div class="flex items-center gap-2.5">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
@@ -190,14 +203,13 @@
       </div>
       <div>
         <div class="flex items-center gap-1.5">
-          <span class="font-extrabold text-sm bg-gradient-to-r from-cyan-400 via-emerald-400 to-violet-400 bg-clip-text text-transparent">MicroEngine IDE</span>
+          <span class="font-extrabold text-sm bg-gradient-to-r from-cyan-400 via-emerald-400 to-violet-400 bg-clip-text text-transparent">MicroEngine beta 2</span>
           <span id="modeBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/50">2D + HW</span>
         </div>
         <input id="projectTitleInput" class="bg-transparent border border-transparent hover:border-slate-700 focus:border-cyan-500 focus:bg-[#070b13] rounded px-1.5 py-0.5 text-xs text-slate-300 outline-none w-40" value="Pico Quest 2D" />
       </div>
     </div>
 
-    <!-- Controles de Proyecto, Placa y Pantalla -->
     <div class="flex flex-wrap items-center gap-1.5">
       <button id="btnOpenHub" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-semibold text-xs flex items-center gap-1.5">
         <span>📁 Proyectos</span>
@@ -214,7 +226,6 @@
 
       <select id="screenSelect" class="bg-[#070b13] border border-[#263349] focus:border-cyan-500 rounded-lg px-2 py-1.5 text-xs text-slate-100 outline-none max-w-[180px]" title="Pantalla Objetivo"></select>
 
-      <!-- Transporte Simulación -->
       <div class="flex items-center gap-1 bg-[#070b13] p-1 rounded-xl border border-[#263349]">
         <button id="btnPlay" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">▶ Play</button>
         <button id="btnPause" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs" title="Pausar">⏸</button>
@@ -223,7 +234,6 @@
       </div>
     </div>
 
-    <!-- Métricas, Web Serial y Exportación -->
     <div class="flex flex-wrap items-center gap-1.5">
       <div class="hidden sm:flex items-center gap-2 bg-[#070b13] border border-[#263349] rounded-lg px-2.5 py-1 font-mono text-[11px]">
         <span id="fpsLabel" class="text-emerald-400 font-bold">60 FPS</span>
@@ -242,13 +252,10 @@
     </div>
   </header>
 
-  <!-- ========================================================= -->
-  <!-- ÁREA DE TRABAJO PRINCIPAL (3 COLUMNAS RESPONSIVAS)        -->
-  <!-- ========================================================= -->
+  <!-- ÁREA DE TRABAJO -->
   <main class="workspace-grid">
-
     <!-- PANEL IZQUIERDO: ESCENAS Y JERARQUÍA -->
-    <aside class="bg-[#111827] border-r border-[#263349] flex flex-col overflow-hidden">
+    <aside id="panelLeft" class="mobile-panel bg-[#111827] border-r border-[#263349] flex flex-col overflow-hidden">
       <div class="px-3 py-2 bg-[#070b13]/60 border-b border-[#263349] flex items-center justify-between">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Escenas del Proyecto</span>
         <button id="btnNewScene" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[11px] font-bold">+ Escena</button>
@@ -274,7 +281,6 @@
         </select>
       </div>
 
-      <!-- Importar GLB / GLTF -->
       <div class="px-2 py-1.5 border-b border-[#263349] bg-[#090d16]/50 flex items-center justify-between">
         <span class="text-[10px] text-slate-400 font-semibold">Modelos 3D Externos:</span>
         <label class="px-2 py-0.5 rounded bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-300 text-[10px] font-bold cursor-pointer">
@@ -286,8 +292,8 @@
       <div id="objectsList" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
     </aside>
 
-    <!-- PANEL CENTRAL: PESTAÑAS + VIEWPORT 2D/3D / SPRITES / TILEMAP / BLOQUES / CÓDIGO -->
-    <section class="bg-[#090d16] flex flex-col overflow-hidden">
+    <!-- PANEL CENTRAL -->
+    <section id="panelCenter" class="mobile-panel mobile-active bg-[#090d16] flex flex-col overflow-hidden">
       <div class="bg-[#111827] border-b border-[#263349] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-1" id="centerTabStrip">
           <button class="tab-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-cyan-300 border border-cyan-500/40" data-tab="viewport">🖥️ Viewport 2D/3D</button>
@@ -298,7 +304,7 @@
         </div>
 
         <div class="flex items-center gap-2 text-[11px]">
-          <button id="btnToggleRenderMode" class="px-2 py-1 rounded bg-violet-500/20 border border-violet-500/40 text-violet-300 font-bold" title="Alternar Vista 2D Hardware / Escena 3D Three.js">
+          <button id="btnToggleRenderMode" class="px-2 py-1 rounded bg-violet-500/20 border border-violet-500/40 text-violet-300 font-bold">
             Vista: <span id="renderModeLabel">2D Hardware</span>
           </button>
           <label class="flex items-center gap-1 text-slate-400 cursor-pointer">
@@ -308,7 +314,7 @@
         </div>
       </div>
 
-      <!-- TAB 1: VIEWPORT UNIFICADO (2D PIXEL PCB + 3D THREE.JS) -->
+      <!-- TAB 1: VIEWPORT -->
       <div id="tab-viewport" class="tab-content flex-1 flex flex-col items-center justify-center p-4 overflow-auto relative" style="background-image: radial-gradient(#1e293b 1px, transparent 1px); background-size: 18px 18px;">
         <div id="pcbContainer" class="pcb-board p-3.5 max-w-full flex flex-col items-center transition-all">
           <div class="w-full flex justify-between items-center font-mono text-[10px] text-emerald-300 mb-2 px-1 gap-4">
@@ -321,21 +327,19 @@
           </div>
 
           <div class="bg-[#030508] p-2 rounded-xl border-2 border-slate-800 relative shadow-inner max-w-full">
-            <!-- Canvas 2D Hardware -->
-            <canvas id="mainCanvas" width="160" height="128" class="pixelated block max-w-full h-auto"></canvas>
-            <!-- Contenedor WebGL Three.js 3D -->
-            <div id="threeViewport" class="hidden rounded-lg overflow-hidden cursor-grab active:cursor-grabbing" style="width: 480px; height: 300px; max-width: 85vw;"></div>
+            <canvas id="mainCanvas" width="160" height="128" class="pixelated block max-w-full h-auto cursor-pointer"></canvas>
+            <div id="threeViewport" class="hidden rounded-lg overflow-hidden cursor-grab active:cursor-grabbing" style="width: 480px; height: 300px; max-width: 85vw; touch-action: none;"></div>
           </div>
 
           <div id="pcbPinsRow" class="flex flex-wrap justify-center gap-2 mt-2.5"></div>
         </div>
 
         <p id="viewportHint" class="mt-2.5 text-[11px] text-slate-400 text-center">
-          En <b>2D</b> arrastra objetos con el ratón/dedo. En <b>3D</b> arrastra para orbitar cámara y usa la rueda para zoom.
+          En <b>2D</b> arrastra objetos con el ratón/dedo sin mover la página. En <b>3D</b> arrastra para orbitar cámara.
         </p>
       </div>
 
-      <!-- TAB 2: EDITOR DE SPRITES AVANZADO (FRAMES, CAPAS, UNDO/REDO, PNG) -->
+      <!-- TAB 2: SPRITES -->
       <div id="tab-sprites" class="tab-content hidden flex-1 p-4 overflow-auto">
         <div class="flex flex-wrap gap-5 items-start justify-center">
           <div class="flex flex-col items-center gap-2.5">
@@ -346,11 +350,10 @@
                 <option value="8">8×8 px</option>
                 <option value="16">16×16 px</option>
               </select>
-              <button id="btnUndoSprite" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs" title="Deshacer">↩</button>
-              <button id="btnRedoSprite" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs" title="Rehacer">↪</button>
+              <button id="btnUndoSprite" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">↩</button>
+              <button id="btnRedoSprite" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">↪</button>
             </div>
 
-            <!-- Barra de Fotogramas de Animación -->
             <div class="flex items-center gap-1.5 bg-[#111827] px-2.5 py-1.5 rounded-xl border border-[#263349]">
               <span class="text-[10px] font-bold text-slate-400 uppercase">Frames:</span>
               <div id="spriteFramesStrip" class="flex gap-1"></div>
@@ -373,13 +376,11 @@
             </div>
           </div>
 
-          <!-- Paleta y Export/Import PNG -->
           <div class="bg-[#111827] border border-[#263349] rounded-xl p-3.5 w-64 space-y-3">
             <div>
               <div class="text-[10px] font-bold uppercase text-slate-400 mb-2">Paleta Hardware 16 Colores</div>
               <div id="paletteContainer" class="grid grid-cols-6 gap-1.5"></div>
             </div>
-
             <div class="pt-2 border-t border-[#263349] space-y-2">
               <div class="text-[10px] font-bold uppercase text-slate-400">Importar / Exportar PNG</div>
               <div class="flex gap-2">
@@ -396,7 +397,7 @@
         </div>
       </div>
 
-      <!-- TAB 3: EDITOR DE TILEMAP MULTICAPA -->
+      <!-- TAB 3: TILEMAP -->
       <div id="tab-tilemap" class="tab-content hidden flex-1 p-4 overflow-auto">
         <div class="flex flex-col items-center gap-3">
           <div class="flex flex-wrap items-center gap-2 justify-center bg-[#111827] p-2 rounded-xl border border-[#263349]">
@@ -417,11 +418,11 @@
         </div>
       </div>
 
-      <!-- TAB 4: EDITOR VISUAL DE BLOQUES -->
+      <!-- TAB 4: BLOQUES -->
       <div id="tab-blocks" class="tab-content hidden flex-1 flex flex-col overflow-hidden">
         <div class="bg-[#111827] border-b border-[#263349] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-amber-300">🧩 Bloques Visuales</span>
+            <span class="text-xs font-bold text-amber-300">🧩 Bloques Visuales (Arrastra ☰ en PC/Celular/Tablet)</span>
             <label class="flex items-center gap-1 text-[11px] text-slate-400 cursor-pointer">
               <input id="chkBlocksAutoSync" type="checkbox" checked class="accent-cyan-500" /> Auto-Sincronizar con MicroScript
             </label>
@@ -433,7 +434,6 @@
         </div>
 
         <div class="flex-1 grid grid-cols-1 md:grid-cols-[235px_1fr] overflow-hidden">
-          <!-- Paleta de Bloques -->
           <div class="bg-[#111827] border-r border-[#263349] p-2.5 overflow-y-auto space-y-3 max-h-48 md:max-h-none">
             <div>
               <div class="text-[10px] font-extrabold uppercase text-sky-400 mb-1">🚀 Movimiento & 3D</div>
@@ -444,7 +444,7 @@
             </div>
             <div>
               <div class="text-[10px] font-extrabold uppercase text-amber-400 mb-1">🎮 Lógica & Sensores</div>
-              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs mb-1" data-add-block="if_btn">+ Si Botón Pulsado...</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs mb-1" data-add-block="if_btn">+ Si Botón / ID Pulsado...</button>
               <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs mb-1" data-add-block="if_collide">+ Si Colisión A con B...</button>
               <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white font-bold text-xs" data-add-block="if_dist">+ Si HC-SR04 &lt; cm...</button>
             </div>
@@ -457,7 +457,6 @@
             </div>
           </div>
 
-          <!-- Lienzo de Bloques Conectados -->
           <div class="p-3 overflow-y-auto space-y-3" style="background-image: radial-gradient(#1e293b 1px, transparent 1px); background-size: 16px 16px;">
             <div class="bg-[#111827]/80 border border-[#263349] rounded-xl p-2.5">
               <div class="bg-gradient-to-r from-amber-600 to-amber-500 text-white font-extrabold text-xs px-3 py-1.5 rounded-lg mb-2 flex justify-between">
@@ -478,7 +477,7 @@
         </div>
       </div>
 
-      <!-- TAB 5: EDITOR DE CÓDIGO MICROSCRIPT CON RESALTADO Y BÚSQUEDA -->
+      <!-- TAB 5: MICROSCRIPT -->
       <div id="tab-code" class="tab-content hidden flex-1 flex flex-col overflow-hidden">
         <div class="bg-[#111827] border-b border-[#263349] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1">
@@ -505,7 +504,7 @@
         </div>
       </div>
 
-      <!-- CONSOLA DE DEPURACIÓN Y SERIAL -->
+      <!-- CONSOLA -->
       <div class="h-28 bg-[#060911] border-t border-[#263349] flex flex-col">
         <div class="px-3 py-1 bg-[#0b101b] border-b border-[#263349] flex items-center justify-between">
           <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Consola MicroScript & Monitor Serial</span>
@@ -518,15 +517,14 @@
       </div>
     </section>
 
-    <!-- PANEL DERECHO: INSPECTOR DE PROPIEDADES Y RACK HARDWARE GPIO -->
-    <aside class="bg-[#111827] border-l border-[#263349] flex flex-col overflow-y-auto">
+    <!-- PANEL DERECHO: INSPECTOR Y RACK HARDWARE -->
+    <aside id="panelRight" class="mobile-panel bg-[#111827] border-l border-[#263349] flex flex-col overflow-y-auto">
       <div class="px-3 py-2 bg-[#070b13]/60 border-b border-[#263349] flex items-center justify-between">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Inspector de Entidad</span>
         <button id="btnDeleteObj" class="text-rose-400 hover:text-rose-300 text-[11px] font-bold">Eliminar</button>
       </div>
       <div id="inspectorPanel" class="p-3 border-b border-[#263349]"></div>
 
-      <!-- Editor de Pines y Rack Hardware -->
       <div class="px-3 py-2 bg-[#070b13]/60 border-b border-[#263349] flex items-center justify-between">
         <div>
           <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 block">Electrónica & Pines GPIO</span>
@@ -538,13 +536,24 @@
     </aside>
   </main>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 1: GESTOR DE PROYECTOS (MULTI-PROYECTO + PLANTILLAS)-->
-  <!-- ========================================================= -->
+  <!-- BARRA DE NAVEGACIÓN INFERIOR PARA CELULARES -->
+  <nav class="mobile-nav-bar fixed bottom-0 left-0 right-0 bg-[#111827] border-t border-[#263349] z-40 px-2 py-1.5 justify-around items-center shadow-2xl">
+    <button class="mob-nav-btn flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-400 flex flex-col items-center gap-0.5" data-panel="panelLeft">
+      <span>📁 Escenas</span>
+    </button>
+    <button class="mob-nav-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex flex-col items-center gap-0.5" data-panel="panelCenter">
+      <span>🖥️ Estudio</span>
+    </button>
+    <button class="mob-nav-btn flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-400 flex flex-col items-center gap-0.5" data-panel="panelRight">
+      <span>🔧 Inspector / HW</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: GESTOR DE PROYECTOS -->
   <div id="hubModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 z-50">
     <div class="bg-[#111827] border border-[#263349] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 bg-slate-800/80 border-b border-[#263349] flex flex-wrap items-center justify-between gap-2">
-        <span class="font-extrabold text-sm text-white">🚀 Gestor de Proyectos — MicroEngine IDE</span>
+        <span class="font-extrabold text-sm text-white">🚀 Gestor de Proyectos — MicroEngine beta 2</span>
         <div class="flex flex-wrap gap-1.5">
           <button id="btnDuplicateProject" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold">Duplicar Actual</button>
           <button id="btnExportJson" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-semibold">Exportar .JSON</button>
@@ -582,9 +591,7 @@
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 2: CATÁLOGO DE COMPONENTES ELECTRÓNICOS             -->
-  <!-- ========================================================= -->
+  <!-- MODAL 2: CATÁLOGO DE COMPONENTES ELECTRÓNICOS -->
   <div id="hwModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3 z-50">
     <div class="bg-[#111827] border border-[#263349] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 bg-slate-800/80 border-b border-[#263349] flex items-center justify-between">
@@ -595,9 +602,7 @@
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 3: COMPILADOR, FIRMWARE POR PLACA Y LIBRERÍAS       -->
-  <!-- ========================================================= -->
+  <!-- MODAL 3: COMPILADOR Y EXPORTADOR -->
   <div id="exportModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-3 z-50">
     <div class="bg-[#111827] border border-[#263349] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 bg-slate-800/80 border-b border-[#263349] flex items-center justify-between">
@@ -1136,7 +1141,6 @@ function onUpdate(dt) {
       container.innerHTML = "";
       container.appendChild(threeCtx.renderer.domElement);
 
-      // Iluminación ambiental + direccional con sombras
       const ambLight = new THREE.AmbientLight(0x94a3b8, 0.65);
       threeCtx.scene.add(ambLight);
 
@@ -1147,17 +1151,16 @@ function onUpdate(dt) {
       dirLight.shadow.mapSize.height = 1024;
       threeCtx.scene.add(dirLight);
 
-      // Rejilla espacial 3D
       const gridHelper = new THREE.GridHelper(16, 16, 0x06b6d4, 0x1e293b);
       gridHelper.position.y = -1.51;
       threeCtx.scene.add(gridHelper);
 
-      // Control orbital de cámara (Ratón y Táctil)
       const dom = threeCtx.renderer.domElement;
       dom.addEventListener("pointerdown", (e) => {
         threeCtx.orbit.dragging = true;
         threeCtx.orbit.lastX = e.clientX;
         threeCtx.orbit.lastY = e.clientY;
+        dom.setPointerCapture(e.pointerId);
       });
       window.addEventListener("pointermove", (e) => {
         if (!threeCtx.orbit.dragging) return;
@@ -1184,7 +1187,6 @@ function onUpdate(dt) {
       const sc = getScene();
       const activeIds = new Set(sc.objects.map(o => o.id));
 
-      // Eliminar mallas de objetos borrados
       for (const [id, mesh] of threeCtx.meshes.entries()) {
         if (!activeIds.has(id)) {
           threeCtx.scene.remove(mesh);
@@ -1239,7 +1241,6 @@ function onUpdate(dt) {
         }
       });
 
-      // Actualizar posición de cámara orbital
       const { theta, phi, radius } = threeCtx.orbit;
       threeCtx.camera.position.set(
         radius * Math.sin(phi) * Math.sin(theta),
@@ -1405,6 +1406,10 @@ function onUpdate(dt) {
     function checkButton(name) {
       const k = String(name).toUpperCase();
       if (runtime.vBtnsDown[k]) return true;
+      const matchedHw = state.hardware.find(h => h.pin.toUpperCase() === k || h.name.toUpperCase() === k);
+      if (matchedHw && (runtime.vBtnsDown[matchedHw.name.toUpperCase()] || runtime.vBtnsDown[matchedHw.pin.toUpperCase()])) {
+        return true;
+      }
       const d = runtime.keysDown;
       if (k === "LEFT")  return !!(d["ArrowLeft"] || d["KeyA"]);
       if (k === "RIGHT") return !!(d["ArrowRight"] || d["KeyD"]);
@@ -1418,18 +1423,29 @@ function onUpdate(dt) {
     }
 
     // =========================================================================
-    // 7. EDITOR DE BLOQUES VISUALES -> SINCRONIZACIÓN CON MICROSCRIPT
+    // 7. EDITOR DE BLOQUES VISUALES -> SINCRONIZACIÓN CON MICROSCRIPT Y HARDWARE
     // =========================================================================
+    function getButtonAndComponentOptions() {
+      const defaults = ["A", "B", "X", "Y", "LEFT", "RIGHT", "UP", "DOWN"];
+      const hwItems = [];
+      state.hardware.forEach(h => {
+        if (h.name) hwItems.push(h.name);
+        if (h.pin) hwItems.push(h.pin);
+      });
+      return [...new Set([...hwItems, ...defaults])];
+    }
+
     function createDefaultBlock(type) {
       const objs = getScene().objects;
       const first = objs[0]?.id || "player";
       const second = objs[1]?.id || first;
+      const btnOpts = getButtonAndComponentOptions();
       switch (type) {
         case "move_2d":   return { type, target: first, vx: 40, vy: 0 };
         case "joy_move":  return { type, target: first, speedX: 70, speedY: 0 };
         case "rotate_3d": return { type, target: first, rx: 0, ry: 60, rz: 0 };
         case "set_pos":   return { type, target: first, x: 20, y: 20 };
-        case "if_btn":    return { type, btn: "A", action: "jump", target: first, val: 160 };
+        case "if_btn":    return { type, btn: btnOpts[0] || "A", action: "jump", target: first, val: 160 };
         case "if_collide":return { type, a: first, b: second, action: "collect", target: second, sound: 1200 };
         case "if_dist":   return { type, dist: 45, action: "alarm", sound: 1050 };
         case "set_led":   return { type, r: 6, g: 182, b: 212 };
@@ -1482,6 +1498,9 @@ ${updateCode || "  // Sin bloques en bucle"}
       if (!silent) showToast("Código MicroScript generado desde Bloques");
     }
 
+    // Arrastre de bloques mejorado compatible con PC, Celular y Tablet (Soporte Multi-Contenedor)
+    let touchDragState = { active: false, fromSec: null, fromIdx: -1, rowEl: null, ghostEl: null, offsetX: 0, offsetY: 0 };
+
     function renderBlocksWorkspace() {
       const objNames = getScene().objects.map(o => o.id);
       if (!objNames.length) objNames.push("player");
@@ -1490,17 +1509,22 @@ ${updateCode || "  // Sin bloques en bucle"}
         return `<select class="bg-black/40 border border-white/25 rounded px-1 py-0.5 text-xs text-white" data-field="${f}">${list.map(n => `<option value="${n}" ${n===val?"selected":""}>${n}</option>`).join("")}</select>`;
       };
 
+      const btnOptions = getButtonAndComponentOptions();
+
       const renderStack = (secKey, elId) => {
         const box = document.getElementById(elId);
         const list = state.blocks[secKey] || [];
         if (!list.length) {
-          box.innerHTML = `<div class="text-[11px] text-slate-500 py-2">Pulsa un bloque a la izquierda para añadirlo aquí.</div>`;
+          box.innerHTML = `<div class="text-[11px] text-slate-500 py-2">Arrastra bloques aquí...</div>`;
           return;
         }
         box.innerHTML = "";
         list.forEach((b, idx) => {
           const row = document.createElement("div");
           row.className = "block-node rounded-lg px-2.5 py-1.5 text-white text-xs font-semibold flex flex-wrap items-center gap-1.5 shadow";
+          row.dataset.sec = secKey;
+          row.dataset.idx = idx;
+
           let bg = "bg-sky-600";
           let html = "";
 
@@ -1517,34 +1541,38 @@ ${updateCode || "  // Sin bloques en bucle"}
             html = `<span>📍 Pos</span> ${selObj(b.target,"target")} <span>X:</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="x" value="${b.x}"> <span>Y:</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="y" value="${b.y}">`;
           } else if (b.type === "if_btn") {
             bg = "bg-amber-600";
-            html = `<span>Si botón</span> <select class="bg-black/40 border border-white/25 rounded px-1 text-xs" data-field="btn">${["A","B","X","Y","LEFT","RIGHT","UP","DOWN"].map(k=>`<option value="${k}" ${k===b.btn?"selected":""}>${k}</option>`).join("")}</select> <span>→</span> <select class="bg-black/40 border border-white/25 rounded px-1 text-xs" data-field="action"><option value="move_x" ${b.action==="move_x"?"selected":""}>mover X</option><option value="jump" ${b.action==="jump"?"selected":""}>saltar</option><option value="tone" ${b.action==="tone"?"selected":""}>sonar Hz</option></select> ${selObj(b.target,"target")} <input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="val" value="${b.val}">`;
+            const optsList = btnOptions.includes(b.btn) ? btnOptions : [b.btn, ...btnOptions];
+            html = `<span>Si botón/ID</span> <select class="bg-black/40 border border-white/25 rounded px-1 text-xs" data-field="btn">${optsList.map(k=>`<option value="${k}" ${k===b.btn?"selected":""}>${k}</option>`).join("")}</select> <span>→</span> <select class="bg-black/40 border border-white/25 rounded px-1 text-xs" data-field="action"><option value="move_x" ${b.action==="move_x"?"selected":""}>mover X</option><option value="move_y" ${b.action==="move_y"?"selected":""}>mover Y</option><option value="jump" ${b.action==="jump"?"selected":""}>saltar</option><option value="tone" ${b.action==="tone"?"selected":""}>sonar Hz</option></select> ${selObj(b.target,"target")} <input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="val" value="${b.val}">`;
           } else if (b.type === "if_collide") {
             bg = "bg-orange-600";
             html = `<span>💥 Si</span> ${selObj(b.a,"a")} <span>toca</span> ${selObj(b.b,"b")} <span>→ Hz:</span><input class="w-14 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="sound" value="${b.sound}">`;
           } else if (b.type === "if_dist") {
             bg = "bg-amber-700";
-            html = `<span>📡 Si HC-SR04 &lt;</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="dist" value="${b.dist}"><span>cm → Hz:</span><input class="w-14 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="sound" value="${b.sound}">`;
+            html = `<span>📡 Si HC-SR04 &lt;</span> <input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="dist" value="${b.dist}"> <span>cm → Hz:</span><input class="w-14 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="sound" value="${b.sound}">`;
           } else if (b.type === "set_led") {
             bg = "bg-violet-600";
-            html = `<span>💡 RGB R:</span><input class="w-11 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="r" value="${b.r}"><span>G:</span><input class="w-11 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="g" value="${b.g}"><span>B:</span><input class="w-11 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="b" value="${b.b}">`;
+            html = `<span>💡 NeoPixel R:</span><input class="w-11 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="r" value="${b.r}"> <span>G:</span><input class="w-11 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="g" value="${b.g}"> <span>B:</span><input class="w-11 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="b" value="${b.b}">`;
           } else if (b.type === "play_tone") {
             bg = "bg-purple-600";
-            html = `<span>🔊 Buzzer:</span><input class="w-14 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="freq" value="${b.freq}"><span>Hz</span>`;
+            html = `<span>🔊 Buzzer Hz:</span><input class="w-14 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="freq" value="${b.freq}"> <span>ms:</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="ms" value="${b.ms}">`;
           } else if (b.type === "set_hud") {
             bg = "bg-emerald-600";
-            html = `<span>📺 Texto</span> ${selObj(b.target,"target")} <span>=</span> <input class="w-24 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="text" value="${b.text}">`;
-          } else {
+            html = `<span>📝 HUD</span> ${selObj(b.target,"target")} <input class="w-28 bg-black/40 border border-white/25 rounded px-1.5 text-xs" type="text" data-field="text" value="${b.text}">`;
+          } else if (b.type === "print_msg") {
             bg = "bg-teal-600";
-            html = `<span>💬 Consola:</span> <input class="w-36 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="msg" value="${b.msg}">`;
+            html = `<span>💬 Consola:</span> <input class="w-40 bg-black/40 border border-white/25 rounded px-1.5 text-xs" type="text" data-field="msg" value="${b.msg}">`;
           }
 
           row.classList.add(bg);
-          row.innerHTML = `${html}
-            <div class="ml-auto flex gap-1">
-              <button class="px-1.5 py-0.5 rounded bg-black/30 hover:bg-black/50 text-[10px]" data-mv="-1">↑</button>
-              <button class="px-1.5 py-0.5 rounded bg-black/30 hover:bg-black/50 text-[10px]" data-mv="1">↓</button>
-              <button class="px-1.5 py-0.5 rounded bg-rose-600/80 hover:bg-rose-500 text-[10px]" data-del="1">✕</button>
-            </div>`;
+          row.innerHTML = `
+            <span class="block-drag-handle px-2 py-1 rounded bg-black/35 select-none text-xs" title="Arrastrar bloque">☰</span>
+            <div class="flex flex-wrap items-center gap-1.5 flex-1">${html}</div>
+            <div class="flex items-center gap-1 ml-auto">
+              <button data-mv="-1" class="px-1.5 py-0.5 rounded bg-black/25 hover:bg-black/45 text-[10px]" title="Subir">▲</button>
+              <button data-mv="1" class="px-1.5 py-0.5 rounded bg-black/25 hover:bg-black/45 text-[10px]" title="Bajar">▼</button>
+              <button data-del="1" class="px-1.5 py-0.5 rounded bg-rose-900/60 hover:bg-rose-700 text-[10px]" title="Eliminar">✕</button>
+            </div>
+          `;
 
           row.querySelectorAll("[data-field]").forEach(inp => {
             inp.oninput = inp.onchange = (e) => {
@@ -1553,6 +1581,7 @@ ${updateCode || "  // Sin bloques en bucle"}
               else saveCurrentProject();
             };
           });
+
           row.querySelectorAll("[data-mv]").forEach(btn => {
             btn.onclick = () => {
               const ni = idx + parseInt(btn.dataset.mv);
@@ -1563,11 +1592,44 @@ ${updateCode || "  // Sin bloques en bucle"}
               }
             };
           });
+
           row.querySelector("[data-del]").onclick = () => {
             list.splice(idx, 1);
             renderBlocksWorkspace();
             if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
           };
+
+          const startDrag = (e) => {
+            if (e.target.closest("input, select, button")) return;
+            if (e.cancelable) e.preventDefault();
+            e.stopPropagation();
+            const { x, y } = getDragCoords(e);
+            const rect = row.getBoundingClientRect();
+
+            const ghost = row.cloneNode(true);
+            ghost.style.position = "fixed";
+            ghost.style.left = `${rect.left}px`;
+            ghost.style.top = `${rect.top}px`;
+            ghost.style.width = `${rect.width}px`;
+            ghost.style.zIndex = "9999";
+            ghost.style.pointerEvents = "none";
+            ghost.style.opacity = "0.92";
+            ghost.style.transform = "scale(1.02)";
+            ghost.style.boxShadow = "0 14px 30px rgba(0,0,0,0.65)";
+            document.body.appendChild(ghost);
+
+            touchDragState = {
+              active: true,
+              fromSec: secKey,
+              fromIdx: idx,
+              rowEl: row,
+              ghostEl: ghost,
+              offsetX: x - rect.left,
+              offsetY: y - rect.top
+            };
+            row.classList.add("dragging");
+          };
+          row.addEventListener("pointerdown", startDrag);
           box.appendChild(row);
         });
       };
@@ -1575,6 +1637,111 @@ ${updateCode || "  // Sin bloques en bucle"}
       renderStack("start", "blocksStartList");
       renderStack("update", "blocksUpdateList");
     }
+
+    function getDragCoords(e) {
+      if (e.touches && e.touches.length > 0) {
+        return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+      if (e.changedTouches && e.changedTouches.length > 0) {
+        return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+      }
+      return { x: e.clientX, y: e.clientY };
+    }
+
+    function handleBlockDragMove(e) {
+      if (!touchDragState.active) return;
+      if (e.cancelable) e.preventDefault();
+      const { x, y } = getDragCoords(e);
+
+      if (touchDragState.ghostEl) {
+        touchDragState.ghostEl.style.left = `${x - touchDragState.offsetX}px`;
+        touchDragState.ghostEl.style.top = `${y - touchDragState.offsetY}px`;
+      }
+
+      document.querySelectorAll(".block-node").forEach(n => n.classList.remove("drag-over"));
+      
+      // Buscar contenedor sobre el que está el puntero (startList o updateList)
+      const containers = ["blocksStartList", "blocksUpdateList"];
+      for (const cId of containers) {
+        const box = document.getElementById(cId);
+        if (!box) continue;
+        const bRect = box.getBoundingClientRect();
+        if (x >= bRect.left && x <= bRect.right && y >= bRect.top && y <= bRect.bottom) {
+          const nodes = Array.from(box.querySelectorAll(".block-node"));
+          const targetNode = nodes.find(n => {
+            const r = n.getBoundingClientRect();
+            return y >= r.top && y <= r.bottom;
+          });
+          if (targetNode) {
+            targetNode.classList.add("drag-over");
+          }
+          break;
+        }
+      }
+    }
+
+    function handleBlockDragEnd(e) {
+      if (!touchDragState.active) return;
+      const { x, y } = getDragCoords(e);
+      if (touchDragState.ghostEl) {
+        touchDragState.ghostEl.remove();
+      }
+      if (touchDragState.rowEl) touchDragState.rowEl.classList.remove("dragging");
+      document.querySelectorAll(".block-node").forEach(n => n.classList.remove("drag-over"));
+
+      // Determinar en qué contenedor cayó el bloque (start o update)
+      let targetSec = null;
+      let targetIdx = 0;
+
+      const containers = [{ sec: "start", id: "blocksStartList" }, { sec: "update", id: "blocksUpdateList" }];
+      for (const c of containers) {
+        const box = document.getElementById(c.id);
+        if (!box) continue;
+        const bRect = box.getBoundingClientRect();
+        if (x >= bRect.left - 20 && x <= bRect.right + 20 && y >= bRect.top - 20 && y <= bRect.bottom + 20) {
+          targetSec = c.sec;
+          const nodes = Array.from(box.querySelectorAll(".block-node"));
+          if (nodes.length === 0) {
+            targetIdx = 0;
+          } else {
+            let found = false;
+            for (let i = 0; i < nodes.length; i++) {
+              const r = nodes[i].getBoundingClientRect();
+              if (y < r.top + r.height / 2) {
+                targetIdx = i;
+                found = true;
+                break;
+              }
+            }
+            if (!found) targetIdx = nodes.length;
+          }
+          break;
+        }
+      }
+
+      if (targetSec) {
+        const fromList = state.blocks[touchDragState.fromSec];
+        const toList = state.blocks[targetSec];
+        
+        // Extraer el bloque origen
+        const [moved] = fromList.splice(touchDragState.fromIdx, 1);
+        
+        // Ajustar índice si se mueve dentro de la misma lista
+        if (touchDragState.fromSec === targetSec && touchDragState.fromIdx < targetIdx) {
+          targetIdx--;
+        }
+        
+        toList.splice(Math.max(0, targetIdx), 0, moved);
+        renderBlocksWorkspace();
+        if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
+      }
+
+      touchDragState = { active: false, fromSec: null, fromIdx: -1, rowEl: null, ghostEl: null, offsetX: 0, offsetY: 0 };
+    }
+
+    window.addEventListener("pointermove", handleBlockDragMove, { passive: false });
+    window.addEventListener("pointerup", handleBlockDragEnd);
+    window.addEventListener("pointercancel", handleBlockDragEnd);
 
     // =========================================================================
     // 8. RENDERIZADO DE VIEWPORT 2D, FÍSICAS Y LOOP PRINCIPAL
@@ -1696,7 +1863,6 @@ ${updateCode || "  // Sin bloques en bucle"}
         for (let y = 0; y <= scr.h; y += scr.h / 10) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(scr.w,y); ctx.stroke(); }
       }
 
-      // Renderizar ambas capas de Tilemap
       const tw = scr.w / 16, th = scr.h / 10;
       const tileCols = ["", "#10b981", "#06b6d4", "#f59e0b", "#f43f5e"];
       (state.tileLayers || []).forEach((layer) => {
@@ -1919,7 +2085,6 @@ ${updateCode || "  // Sin bloques en bucle"}
       const arch = getBoard().arch;
       const pinList = PIN_OPTIONS_BY_ARCH[arch] || PIN_OPTIONS_BY_ARCH.rp2;
 
-      // Detectar conflictos de pines duplicados
       const pinCounts = {};
       state.hardware.forEach(h => { pinCounts[h.pin] = (pinCounts[h.pin] || 0) + 1; });
       const hasConflict = Object.values(pinCounts).some(c => c > 1);
@@ -1954,7 +2119,7 @@ ${updateCode || "  // Sin bloques en bucle"}
               ${["A","B","X","Y"].map(b => `<button data-vbtn="${b}" class="py-2 rounded-lg bg-slate-800 active:bg-cyan-400 active:text-slate-950 font-mono font-extrabold text-xs">${b}</button>`).join("")}
             </div>`;
         } else if (hw.type === "button") {
-          controlHtml = `<button data-vbtn="${hw.name.toUpperCase()}" data-vbtn-alt="A" class="w-full py-2 rounded-lg bg-slate-800 active:bg-emerald-400 active:text-slate-950 font-mono font-bold text-xs">PULSAR ${hw.name}</button>`;
+          controlHtml = `<button data-vbtn="${hw.name.toUpperCase()}" data-vbtn-alt="${hw.pin.toUpperCase()}" class="w-full py-2 rounded-lg bg-slate-800 active:bg-emerald-400 active:text-slate-950 font-mono font-bold text-xs">PULSAR ${hw.name}</button>`;
         } else if (hw.type === "pot") {
           controlHtml = `
             <div class="flex items-center justify-between text-[11px] font-mono">
@@ -2009,17 +2174,17 @@ ${updateCode || "  // Sin bloques en bucle"}
         rack.appendChild(card);
       });
 
-      // Eventos del Rack
       rack.querySelectorAll("[data-pin-uid]").forEach(sel => {
         sel.onchange = (e) => {
           const item = state.hardware.find(x => x.uid === sel.dataset.pinUid);
-          if (item) { item.pin = e.target.value; renderHardwareRack(); saveCurrentProject(); }
+          if (item) { item.pin = e.target.value; renderHardwareRack(); renderBlocksWorkspace(); saveCurrentProject(); }
         };
       });
       rack.querySelectorAll("[data-rm-uid]").forEach(btn => {
         btn.onclick = () => {
           state.hardware = state.hardware.filter(x => x.uid !== btn.dataset.rmUid);
           renderHardwareRack();
+          renderBlocksWorkspace();
           saveCurrentProject();
         };
       });
@@ -2083,7 +2248,6 @@ ${updateCode || "  // Sin bloques en bucle"}
       if (!spr) return;
       document.getElementById("spriteSizeSelect").value = String(spr.size);
 
-      // Render strip de fotogramas
       const strip = document.getElementById("spriteFramesStrip");
       strip.innerHTML = spr.frames.map((_, idx) => `
         <button data-fidx="${idx}" class="px-2 py-0.5 rounded font-mono text-xs font-bold ${idx === (spr.currentFrame || 0) ? "bg-cyan-500 text-slate-950" : "bg-slate-800 text-slate-300"}">
@@ -2135,11 +2299,10 @@ ${updateCode || "  // Sin bloques en bucle"}
       renderSpriteEditor();
       saveCurrentProject();
     }
-    sprCanvas.onpointerdown = (e) => { pushSpriteUndo(); paintingSpr = true; paintSpriteAt(e); };
+    sprCanvas.onpointerdown = (e) => { pushSpriteUndo(); paintingSpr = true; sprCanvas.setPointerCapture(e.pointerId); paintSpriteAt(e); };
     sprCanvas.onpointermove = (e) => { if (paintingSpr && state.spriteTool !== "bucket") paintSpriteAt(e); };
     window.addEventListener("pointerup", () => { paintingSpr = false; paintingTile = false; });
 
-    // Tilemap Multicapa
     const tmCanvas = document.getElementById("tilemapCanvas");
     const tmCtx = tmCanvas.getContext("2d");
     let currentTileLayer = 0;
@@ -2177,7 +2340,7 @@ ${updateCode || "  // Sin bloques en bucle"}
         saveCurrentProject();
       }
     }
-    tmCanvas.onpointerdown = (e) => { paintingTile = true; paintTileAt(e); };
+    tmCanvas.onpointerdown = (e) => { paintingTile = true; tmCanvas.setPointerCapture(e.pointerId); paintTileAt(e); };
     tmCanvas.onpointermove = (e) => { if (paintingTile) paintTileAt(e); };
 
     // =========================================================================
@@ -2213,7 +2376,7 @@ ${updateCode || "  // Sin bloques en bucle"}
       const hwList = state.hardware.map(h => `${lang === "py" ? "#" : "//"} - ${h.name} (${h.type}) en ${h.pin}`).join("\n");
 
       if (lang === "py") {
-        return `# MicroEngine IDE — MicroPython para ${brd.name} (${brd.mcu})
+        return `# MicroEngine beta 2 — MicroPython para ${brd.name} (${brd.mcu})
 # Pantalla: ${scr.name} | Dirección/Bus: ${scr.addr} (${scr.bus})
 #
 # CONEXIONES GPIO CONFIGURADAS:
@@ -2221,7 +2384,6 @@ ${hwList || "# - Sin periféricos"}
 from machine import Pin, PWM, ADC, I2C, SPI
 import time
 
-# Inicialización de Pantalla (${scr.id})
 i2c = ${brd.i2c}
 led = Pin(${brd.defaultLed}, Pin.OUT)
 buzzer = PWM(Pin(15))
@@ -2244,7 +2406,7 @@ while True:
       }
 
       if (lang === "ino") {
-        return `// MicroEngine IDE — Arduino C++ (.ino) para ${brd.name}
+        return `// MicroEngine beta 2 — Arduino C++ (.ino) para ${brd.name}
 // Pantalla Objetivo: ${scr.name} (${scr.addr})
 //
 // CONEXIONES CONFIGURADAS:
@@ -2267,12 +2429,11 @@ void setup() {
 }
 
 void loop() {
-  // Bucle principal 60 FPS
   delay(16);
 }`;
       }
 
-      return `// MicroEngine IDE — SDK Nativo C++ (${brd.name} • ${brd.mcu})
+      return `// MicroEngine beta 2 — SDK Nativo C++ (${brd.name} • ${brd.mcu})
 // Pantalla: ${scr.name} (${scr.w}x${scr.h}) | Bus: ${scr.bus}
 //
 // CONEXIONES CONFIGURADAS:
@@ -2479,6 +2640,7 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
             pin: freePin
           });
           renderHardwareRack();
+          renderBlocksWorkspace();
           saveCurrentProject();
           modal.classList.add("hidden");
           showToast(`Conectado ${item.name} en ${freePin}`);
@@ -2496,6 +2658,7 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         state.boardId = e.target.value;
         updateRamMonitor();
         renderHardwareRack();
+        renderBlocksWorkspace();
         saveCurrentProject();
       };
       document.getElementById("projectTitleInput").oninput = (e) => {
@@ -2518,7 +2681,17 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
       };
       document.getElementById("btnWebSerial").onclick = toggleWebSerial;
 
-      // Pestañas centrales
+      document.querySelectorAll(".mob-nav-btn").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".mobile-panel").forEach(p => p.classList.remove("mobile-active"));
+          document.getElementById(btn.dataset.panel)?.classList.add("mobile-active");
+          document.querySelectorAll(".mob-nav-btn").forEach(b => {
+            b.className = "mob-nav-btn flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-400 flex flex-col items-center gap-0.5";
+          });
+          btn.className = "mob-nav-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex flex-col items-center gap-0.5";
+        };
+      });
+
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.onclick = () => {
           document.querySelectorAll(".tab-btn").forEach(b => {
@@ -2532,7 +2705,6 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         };
       });
 
-      // Importar GLB / GLTF
       document.getElementById("inputImportGLB").onchange = (e) => {
         const file = e.target.files?.[0];
         if (!file || typeof THREE.GLTFLoader === "undefined") return;
@@ -2548,7 +2720,6 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         }, undefined, (err) => consolePrint(`Error cargando GLB: ${err.message}`, "error"));
       };
 
-      // Añadir entidades 2D / 3D
       document.getElementById("addObjSelect").onchange = (e) => {
         const type = e.target.value;
         if (!type) return;
@@ -2572,6 +2743,7 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         if (is3d) setRenderMode("3d");
         renderScenesAndObjects();
         renderInspector();
+        renderBlocksWorkspace();
         saveCurrentProject();
       };
 
@@ -2585,10 +2757,9 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         if (!sc.objects.length) return;
         sc.objects.splice(state.selectedObjIdx, 1);
         state.selectedObjIdx = Math.max(0, state.selectedObjIdx - 1);
-        renderScenesAndObjects(); renderInspector(); saveCurrentProject();
+        renderScenesAndObjects(); renderInspector(); renderBlocksWorkspace(); saveCurrentProject();
       };
 
-      // Paleta & Sprites & PNG
       const palBox = document.getElementById("paletteContainer");
       PALETTE.forEach((hex, idx) => {
         const b = document.createElement("button");
@@ -2696,7 +2867,6 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         img.src = URL.createObjectURL(file);
       };
 
-      // Tilemap capas y brushes
       document.querySelectorAll(".tm-layer-btn").forEach(b => {
         b.onclick = () => {
           currentTileLayer = parseInt(b.dataset.layer);
@@ -2718,7 +2888,6 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         renderTilemapCanvas(); saveCurrentProject();
       };
 
-      // Bloques y MicroScript
       document.querySelectorAll("[data-add-block]").forEach(btn => {
         btn.onclick = () => {
           const blk = createDefaultBlock(btn.dataset.addBlock);
@@ -2751,7 +2920,7 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
       };
       document.getElementById("btnClearConsole").onclick = () => { document.getElementById("consoleOutput").innerHTML = ""; };
 
-      // Arrastre 2D en Viewport
+      // Arrastre 2D fluido en PC, Celular y Tablet
       mainCanvas.addEventListener("pointerdown", (e) => {
         if (runtime.status === "running") return;
         const rect = mainCanvas.getBoundingClientRect();
@@ -2762,25 +2931,31 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         for (let i = objs.length - 1; i >= 0; i--) {
           const o = objs[i];
           if (!o.type.includes("3d") && mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h) {
-            state.selectedObjIdx = i; runtime.draggingObj = true; runtime.dragOffset = { x: mx - o.x, y: my - o.y };
-            renderScenesAndObjects(); renderInspector(); break;
+            e.preventDefault();
+            state.selectedObjIdx = i;
+            runtime.draggingObj = true;
+            runtime.dragOffset = { x: mx - o.x, y: my - o.y };
+            mainCanvas.setPointerCapture(e.pointerId);
+            renderScenesAndObjects();
+            renderInspector();
+            break;
           }
         }
       });
       mainCanvas.addEventListener("pointermove", (e) => {
         if (!runtime.draggingObj) return;
+        e.preventDefault();
         const rect = mainCanvas.getBoundingClientRect();
         const scr = getScreen();
         const obj = getSelectedObj();
         if (obj) {
-          obj.x = Math.round(((e.clientX - rect.left) / rect.width) * scr.w - runtime.dragOffset.x);
-          obj.y = Math.round(((e.clientY - rect.top) / rect.height) * scr.h - runtime.dragOffset.y);
+          obj.x = Math.max(0, Math.min(scr.w - obj.w, Math.round(((e.clientX - rect.left) / rect.width) * scr.w - runtime.dragOffset.x)));
+          obj.y = Math.max(0, Math.min(scr.h - obj.h, Math.round(((e.clientY - rect.top) / rect.height) * scr.h - runtime.dragOffset.y)));
           updateInspectorLive();
         }
       });
       window.addEventListener("pointerup", () => { if (runtime.draggingObj) { runtime.draggingObj = false; saveCurrentProject(); } });
 
-      // Modales Hub, Hardware y Exportador
       const hubModal = document.getElementById("hubModal");
       document.getElementById("btnOpenHub").onclick = () => { renderProjectHub(); hubModal.classList.remove("hidden"); };
       document.getElementById("btnCloseHub").onclick = () => hubModal.classList.add("hidden");
@@ -2867,7 +3042,6 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
       });
       window.addEventListener("keyup", (e) => { runtime.keysDown[e.code] = false; });
 
-      // Cargar último proyecto o inicializar plantilla por defecto
       const existingList = getProjectsIndex();
       if (existingList.length > 0 && loadProjectById(existingList[0].id)) {
         hydrateAllUI();
