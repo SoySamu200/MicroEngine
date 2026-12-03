@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MicroEngine beta 2 — 2D/3D Engine, Bloques, MicroScript & Electrónica</title>
+  <title>MicroEngine beta 3 — 2D/3D Engine, Bloques, MicroScript & Electrónica</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 + GLTFLoader para motor 3D real -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -185,6 +185,32 @@
       box-shadow: 0 4px 10px rgba(0,0,0,0.7);
       pointer-events: none;
     }
+    #viewportFloat { left: 12px; top: 86px; width: min(340px, calc(100vw - 24px)); max-height: 48vh; }
+    #viewportFloatBody #pcbContainer { width: 100%; max-width: 100%; padding: 8px; }
+    #viewportFloatBody #threeViewport { width: 100% !important; height: 180px !important; max-width: 100% !important; }
+    #viewportFloatBody #mainCanvas { max-width: 100%; height: auto; }
+    #mobileCodeKeys button { min-width: 34px; touch-action: manipulation; }
+    .block-sign-btn { min-width: 25px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.35); color: #fff; font-weight: 800; }
+    @media (max-width: 1120px) {
+      #mobileCodeKeys { display: flex !important; }
+      #viewportFloat { max-height: 42vh; }
+    }
+
+    /* Temas seleccionables de MicroEngine beta 3 */
+    body[data-engine-theme="light"] { --bg-app:#e8edf5; --bg-panel:#f8fafc; --bg-elevated:#e2e8f0; --bg-input:#ffffff; --border:#cbd5e1; --text-main:#172033; --text-muted:#475569; }
+    body[data-engine-theme="light"] main, body[data-engine-theme="light"] header { color:#172033; }
+    body[data-engine-theme="light"] .bg-\[\#111827\] { background-color:#f8fafc !important; }
+    body[data-engine-theme="light"] .bg-\[\#070b13\] { background-color:#ffffff !important; }
+    body[data-engine-theme="light"] .text-white { color:#172033 !important; }
+    body[data-engine-theme="light"] .text-slate-300, body[data-engine-theme="light"] .text-slate-400, body[data-engine-theme="light"] .text-slate-100 { color:#475569 !important; }
+    body[data-engine-theme="light"] input, body[data-engine-theme="light"] select, body[data-engine-theme="light"] textarea { color:#172033 !important; }
+    body[data-engine-theme="forest"] { --bg-app:#071711; --bg-panel:#10251c; --bg-elevated:#183629; --bg-input:#06120d; --border:#28513d; --cyan:#34d399; }
+    body[data-engine-theme="forest"] .bg-\[\#111827\] { background-color:#10251c !important; }
+    body[data-engine-theme="forest"] .bg-\[\#070b13\] { background-color:#06120d !important; }
+    body[data-engine-theme="violet"] { --bg-app:#100b1d; --bg-panel:#1b1530; --bg-elevated:#2b2147; --bg-input:#0c0817; --border:#49366f; --cyan:#c4b5fd; }
+    body[data-engine-theme="violet"] .bg-\[\#111827\] { background-color:#1b1530 !important; }
+    body[data-engine-theme="violet"] .bg-\[\#070b13\] { background-color:#0c0817 !important; }
+    body[data-engine-theme="dark"] { --bg-app:#05070b; --bg-panel:#0d111a; --bg-elevated:#171e2b; --bg-input:#030508; --border:#263244; }
   </style>
 </head>
 <body>
@@ -203,7 +229,7 @@
       </div>
       <div>
         <div class="flex items-center gap-1.5">
-          <span class="font-extrabold text-sm bg-gradient-to-r from-cyan-400 via-emerald-400 to-violet-400 bg-clip-text text-transparent">MicroEngine beta 2</span>
+          <span class="font-extrabold text-sm bg-gradient-to-r from-cyan-400 via-emerald-400 to-violet-400 bg-clip-text text-transparent">MicroEngine beta 3</span>
           <span id="modeBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/50">2D + HW</span>
         </div>
         <input id="projectTitleInput" class="bg-transparent border border-transparent hover:border-slate-700 focus:border-cyan-500 focus:bg-[#070b13] rounded px-1.5 py-0.5 text-xs text-slate-300 outline-none w-40" value="Pico Quest 2D" />
@@ -225,6 +251,9 @@
       </select>
 
       <select id="screenSelect" class="bg-[#070b13] border border-[#263349] focus:border-cyan-500 rounded-lg px-2 py-1.5 text-xs text-slate-100 outline-none max-w-[180px]" title="Pantalla Objetivo"></select>
+      <select id="engineThemeSelect" class="bg-[#070b13] border border-[#263349] rounded-lg px-2 py-1.5 text-xs text-slate-100 outline-none" title="Tema visual de MicroEngine" aria-label="Tema de MicroEngine">
+        <option value="midnight">🌌 Medianoche</option><option value="dark">🌑 Oscuro</option><option value="light">☀️ Claro</option><option value="forest">🌲 Bosque</option><option value="violet">🟣 Violeta</option>
+      </select>
 
       <div class="flex items-center gap-1 bg-[#070b13] p-1 rounded-xl border border-[#263349]">
         <button id="btnPlay" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">▶ Play</button>
@@ -245,6 +274,7 @@
         <span id="serialDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
         <span>USB Serial</span>
       </button>
+      <button id="btnUploadCode" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs" title="Enviar firmware MicroPython a la placa conectada">⬆ Subir código</button>
 
       <button id="btnExportModal" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-600 hover:opacity-95 text-white font-bold text-xs shadow-md">
         ⬇ Compilar / Exportar
@@ -446,14 +476,25 @@
               <div class="text-[10px] font-extrabold uppercase text-amber-400 mb-1">🎮 Lógica & Sensores</div>
               <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs mb-1" data-add-block="if_btn">+ Si Botón / ID Pulsado...</button>
               <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs mb-1" data-add-block="if_collide">+ Si Colisión A con B...</button>
-              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white font-bold text-xs" data-add-block="if_dist">+ Si HC-SR04 &lt; cm...</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white font-bold text-xs mb-1" data-add-block="if_dist">+ Si HC-SR04 &lt; cm...</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-orange-700 hover:bg-orange-600 text-white font-bold text-xs mb-1" data-add-block="if_var">+ Si variable cumple condición</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-orange-800 hover:bg-orange-700 text-white font-bold text-xs mb-1" data-add-block="repeat">+ Repetir N veces</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-orange-900 hover:bg-orange-800 text-white font-bold text-xs" data-add-block="timer">+ Temporizador periódico</button>
+            </div>
+            <div>
+              <div class="text-[10px] font-extrabold uppercase text-fuchsia-400 mb-1">🧠 Variables & Matemáticas</div>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-fuchsia-700 hover:bg-fuchsia-600 text-white font-bold text-xs mb-1" data-add-block="set_var">+ Crear / fijar variable</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-fuchsia-800 hover:bg-fuchsia-700 text-white font-bold text-xs mb-1" data-add-block="change_var">+ Cambiar variable</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-fuchsia-900 hover:bg-fuchsia-800 text-white font-bold text-xs mb-1" data-add-block="math_var">+ Operación matemática</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-purple-800 hover:bg-purple-700 text-white font-bold text-xs" data-add-block="read_sensor">+ Guardar lectura de sensor</button>
             </div>
             <div>
               <div class="text-[10px] font-extrabold uppercase text-purple-400 mb-1">💡 Hardware & Pantalla</div>
               <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs mb-1" data-add-block="set_led">+ Encender NeoPixel RGB</button>
               <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs mb-1" data-add-block="play_tone">+ Tocar Nota Buzzer</button>
               <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs mb-1" data-add-block="set_hud">+ Actualizar Texto HUD</button>
-              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs" data-add-block="print_msg">+ Imprimir en Consola</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs mb-1" data-add-block="print_msg">+ Imprimir en Consola</button>
+              <button class="w-full text-left px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs" data-add-block="set_pin">+ Escribir GPIO HIGH/LOW</button>
             </div>
           </div>
 
@@ -495,6 +536,16 @@
           </div>
         </div>
 
+        <div id="mobileCodeKeys" class="hidden flex-wrap gap-1 px-2 py-1.5 bg-[#070b13] border-b border-[#263349]">
+          <span class="text-[10px] text-slate-500 self-center mr-1">Símbolos:</span>
+          <button type="button" data-insert-symbol="-" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 font-mono">−</button>
+          <button type="button" data-insert-symbol="+" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 font-mono">+</button>
+          <button type="button" data-insert-symbol="=" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 font-mono">=</button>
+          <button type="button" data-insert-symbol="()" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 font-mono">( )</button>
+          <button type="button" data-insert-symbol="{}" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 font-mono">{ }</button>
+          <button type="button" data-insert-symbol="[]" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 font-mono">[ ]</button>
+          <button type="button" data-insert-symbol=";" class="px-3 py-1 rounded bg-slate-800 text-cyan-300 font-mono">;</button>
+        </div>
         <div class="code-editor-shell">
           <div id="lineNumbers" class="code-gutter">1</div>
           <div id="codeScrollContainer" class="code-layers">
@@ -553,7 +604,7 @@
   <div id="hubModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 z-50">
     <div class="bg-[#111827] border border-[#263349] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 bg-slate-800/80 border-b border-[#263349] flex flex-wrap items-center justify-between gap-2">
-        <span class="font-extrabold text-sm text-white">🚀 Gestor de Proyectos — MicroEngine beta 2</span>
+        <span class="font-extrabold text-sm text-white">🚀 Gestor de Proyectos — MicroEngine beta 3</span>
         <div class="flex flex-wrap gap-1.5">
           <button id="btnDuplicateProject" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold">Duplicar Actual</button>
           <button id="btnExportJson" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-semibold">Exportar .JSON</button>
@@ -635,6 +686,16 @@
     </div>
   </div>
 
+  <!-- Vista flotante móvil: conserva el viewport visible al cambiar de pestaña -->
+  <div id="viewportFloat" class="hidden fixed z-[45] rounded-xl border border-cyan-500/60 bg-[#090d16]/95 shadow-2xl overflow-hidden">
+    <div id="viewportFloatHeader" class="flex items-center justify-between gap-2 px-3 py-2 bg-[#111827] border-b border-cyan-500/30 cursor-move select-none">
+      <span class="text-[11px] font-bold text-cyan-300">🖥️ Vista del proyecto</span>
+      <button id="viewportFloatHide" class="px-2 py-0.5 rounded bg-slate-700 text-white text-xs" aria-label="Minimizar vista">−</button>
+    </div>
+    <div id="viewportFloatBody" class="p-2 overflow-auto"></div>
+  </div>
+  <button id="viewportFloatRestore" class="hidden fixed bottom-20 right-3 z-[45] px-3 py-2 rounded-full bg-cyan-600 text-white text-xs font-bold shadow-xl">🖥️ Ver proyecto</button>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 border border-cyan-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-xl opacity-0 translate-y-3 pointer-events-none transition-all z-50"></div>
 
@@ -667,11 +728,26 @@
       "#fef08a", "#67e8f9", "#f472b6", "#000000"
     ];
 
-    const PIN_OPTIONS_BY_ARCH = {
-      rp2:   ["GP0","GP1","GP2","GP3","GP4","GP5","GP6","GP7","GP8","GP9","GP10","GP11","GP12","GP13","GP14","GP15","GP16","GP17","GP18","GP19","GP20","GP21","GP22","GP25","GP26 (ADC0)","GP27 (ADC1)","GP28 (ADC2)"],
-      esp32: ["GPIO2","GPIO4","GPIO5","GPIO12","GPIO13","GPIO14","GPIO15","GPIO16","GPIO17","GPIO18","GPIO19","GPIO21","GPIO22","GPIO23","GPIO25","GPIO26","GPIO27","GPIO32 (ADC)","GPIO33 (ADC)","GPIO34 (ADC)","GPIO35 (ADC)"],
-      avr:   ["D2","D3 (PWM)","D4","D5 (PWM)","D6 (PWM)","D7","D8","D9 (PWM)","D10 (PWM)","D11 (PWM)","D12","D13 (LED)","A0","A1","A2","A3","A4 (SDA)","A5 (SCL)"]
+    // Pines disponibles por modelo. Se muestran con el nombre serigrafiado/estándar de cada placa.
+    const BOARD_PIN_OPTIONS = {
+      pico1: Array.from({length:23}, (_,i)=>`GP${i}`).concat(["GP25 (LED)","GP26 (ADC0)","GP27 (ADC1)","GP28 (ADC2)"]),
+      pico2: Array.from({length:23}, (_,i)=>`GP${i}`).concat(["GP25 (LED)","GP26 (ADC0)","GP27 (ADC1)","GP28 (ADC2)"]),
+      // En Pico W / Pico 2 W, GP23–GP25 se reservan para funciones internas del módulo inalámbrico.
+      pico2w: Array.from({length:23}, (_,i)=>`GP${i}`).concat(["GP26 (ADC0)","GP27 (ADC1)","GP28 (ADC2)"]),
+      esp32: ["GPIO2","GPIO4","GPIO5","GPIO12","GPIO13","GPIO14","GPIO15","GPIO16","GPIO17","GPIO18","GPIO19","GPIO21","GPIO22","GPIO23","GPIO25","GPIO26","GPIO27","GPIO32 (ADC)","GPIO33 (ADC)","GPIO34 (solo entrada)","GPIO35 (solo entrada)","GPIO36 (solo entrada)","GPIO39 (solo entrada)"],
+      esp32s3: ["GPIO1","GPIO2","GPIO3","GPIO4","GPIO5","GPIO6","GPIO7","GPIO8","GPIO9","GPIO10","GPIO11","GPIO12","GPIO13","GPIO14","GPIO15","GPIO16","GPIO17","GPIO18","GPIO19","GPIO20","GPIO21","GPIO35","GPIO36","GPIO37","GPIO38","GPIO39","GPIO40","GPIO41","GPIO42","GPIO47","GPIO48 (LED en algunas placas)"],
+      arduino_uno: ["D2","D3 (PWM)","D4","D5 (PWM)","D6 (PWM)","D7","D8","D9 (PWM)","D10 (PWM)","D11 (PWM)","D12","D13 (LED)","A0","A1","A2","A3","A4 (SDA)","A5 (SCL)"]
     };
+    function getBoardPins() { return BOARD_PIN_OPTIONS[state.boardId] || BOARD_PIN_OPTIONS.pico2; }
+    function getPinNumber(pin) { const m = String(pin).match(/(?:GP|GPIO|D|A)(\d+)/); return m ? Number(m[1]) : 0; }
+    function recommendedPinFor(item, pins) {
+      const hint = item.defaultPin || "";
+      const found = pins.find(p => p === hint || p.startsWith(hint.split(" ")[0]));
+      if (found) return found;
+      if (item.id === "joystick" || item.id === "pot" || item.id === "temp") return pins.find(p => /ADC/.test(p)) || pins[0];
+      if (item.id === "mpu6050") return state.boardId === "arduino_uno" ? "A4 (SDA)" : (pins.find(p => /GP4|GPIO21/.test(p)) || pins[0]);
+      return pins.find(p => !state.hardware.some(h => h.pin === p)) || pins[0];
+    }
 
     const HW_CATALOG = [
       { id: "joystick",   icon: "🕹️", defaultName: "Joystick_1",   name: "Joystick Analógico 2 Ejes",   defaultPin: "GP26 (ADC0)", desc: "Lee joyX(), joyY() (-1.0 a 1.0).", example: "obj.x += joyX() * 70 * dt;" },
@@ -1272,6 +1348,77 @@ function onUpdate(dt) {
       } catch (e) {}
     }
 
+    function identifyBoardFromUsb(info) {
+      const vid = Number(info?.usbVendorId || 0);
+      // USB bridge chips only identify the adapter family; they cannot prove the exact MCU model.
+      if (vid === 0x2e8a) return { id: "pico2", label: "Raspberry Pi Pico (familia RP2; revisión exacta no identificable por VID/PID)" };
+      if (vid === 0x303a) return { id: "esp32s3", label: "Espressif ESP32-S3" };
+      if (vid === 0x2341 || vid === 0x2a03) return { id: "arduino_uno", label: "Arduino (familia oficial; confirmar modelo)" };
+      if (vid === 0x10c4 || vid === 0x1a86) return { id: "esp32", label: "Adaptador USB-Serial CP210x/CH340 (posible ESP32; confirmar modelo)" };
+      return null;
+    }
+
+    function applyDetectedBoard(info) {
+      const detected = identifyBoardFromUsb(info);
+      if (!detected) {
+        consolePrint("USB conectado, pero el identificador no permite reconocer la placa. Selección manual necesaria.", "warn");
+        return false;
+      }
+      const select = document.getElementById("boardSelect");
+      select.value = detected.id;
+      if (select.value !== detected.id) return false;
+      state.boardId = detected.id;
+      updateRamMonitor();
+      renderHardwareRack();
+      renderBlocksWorkspace();
+      saveCurrentProject();
+      consolePrint(`Placa detectada: ${detected.label}. Puedes corregir la selección si no coincide.`, "info");
+      showToast(`Placa seleccionada: ${BOARDS[detected.id].name}`);
+      return true;
+    }
+
+    async function detectPreviouslyAuthorizedBoard() {
+      if (!navigator.serial?.getPorts) return;
+      try {
+        const ports = await navigator.serial.getPorts();
+        if (!ports.length) return;
+        const info = ports[0].getInfo?.() || {};
+        applyDetectedBoard(info);
+      } catch (err) {
+        consolePrint(`No se pudo consultar el USB autorizado: ${err.message}`, "warn");
+      }
+    }
+
+    async function uploadMicroPythonCode() {
+      if (!runtime.serialPort) {
+        showToast("Primero conecta la placa por USB Serial");
+        return;
+      }
+      if (!["pico1", "pico2", "pico2w", "esp32", "esp32s3"].includes(state.boardId)) {
+        consolePrint("La carga directa desde el navegador está preparada para MicroPython. Para Arduino usa Arduino IDE o Arduino CLI.", "warn");
+        showToast("Esta placa requiere su herramienta de carga");
+        return;
+      }
+      const code = buildFirmwareCode("py");
+      consolePrint("Aviso: la carga usa la plantilla MicroPython del exportador; los bloques y el MicroScript 2D/3D aún no se traducen íntegramente a firmware físico.", "warn");
+      const command = `f = open('main.py', 'w'); f.write(${JSON.stringify(code)}); f.close(); import machine; machine.reset()`;
+      try {
+        const writer = runtime.serialPort.writable.getWriter();
+        const enc = new TextEncoder();
+        // Ctrl-C x2, Ctrl-A enters MicroPython raw REPL; Ctrl-D executes the transfer command.
+        await writer.write(enc.encode("\x03\x03\x01"));
+        await new Promise(resolve => setTimeout(resolve, 180));
+        await writer.write(enc.encode(command + "\x04"));
+        writer.releaseLock();
+        consolePrint("Se enviaron los bytes de main.py. La placa debe estar ejecutando MicroPython y aceptar Raw REPL.", "info");
+        consolePrint("Si no se reinicia o no aparece el programa, verifica el firmware MicroPython y el monitor serial.", "warn");
+        showToast("Transferencia enviada; comprueba la placa");
+      } catch (err) {
+        consolePrint(`Error al enviar el firmware: ${err.message}`, "error");
+        showToast("No se pudo enviar el código");
+      }
+    }
+
     async function toggleWebSerial() {
       const dot = document.getElementById("serialDot");
       const badge = document.getElementById("simHardwareBadge");
@@ -1293,8 +1440,10 @@ function onUpdate(dt) {
 
       try {
         const port = await navigator.serial.requestPort();
+        const usbInfo = port.getInfo?.() || {};
         await port.open({ baudRate: 115200 });
         runtime.serialPort = port;
+        applyDetectedBoard(usbInfo);
         dot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]";
         badge.textContent = "HARDWARE REAL USB";
         badge.className = "px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60";
@@ -1452,6 +1601,14 @@ function onUpdate(dt) {
         case "play_tone": return { type, freq: 880, ms: 90 };
         case "set_hud":   return { type, target: first, text: "HOLA PICO" };
         case "print_msg": return { type, msg: "Evento ejecutado!" };
+        case "set_var":   return { type, name: "puntos", value: 0 };
+        case "change_var":return { type, name: "puntos", amount: 1 };
+        case "math_var":  return { type, name: "puntos", op: "+", value: 1 };
+        case "if_var":    return { type, name: "puntos", op: ">=", value: 10, msg: "¡Objetivo alcanzado!" };
+        case "repeat":    return { type, count: 3, msg: "Repetición" };
+        case "timer":     return { type, key: "timer_" + Date.now(), interval: 1000, msg: "Temporizador" };
+        case "read_sensor":return { type, name: "lectura", sensor: "readPot" };
+        case "set_pin":   return { type, pin: "GP25", value: 1 };
         default:          return { type: "print_msg", msg: "Hola" };
       }
     }
@@ -1476,6 +1633,23 @@ function onUpdate(dt) {
         case "play_tone": return `  tone(${b.freq}, ${b.ms});`;
         case "set_hud":   return `  { let o = getObject("${b.target}"); if (o) o.text = ${JSON.stringify(b.text)}; }`;
         case "print_msg": return `  print(${JSON.stringify(b.msg)});`;
+        case "set_var":   return `  __meVars[${JSON.stringify(b.name)}] = ${Number(b.value) || 0};`;
+        case "change_var":return `  __meVars[${JSON.stringify(b.name)}] = (Number(__meVars[${JSON.stringify(b.name)}]) || 0) + (${Number(b.amount) || 0});`;
+        case "math_var": {
+          const op = ["+", "-", "*", "/", "%"].includes(b.op) ? b.op : "+";
+          return `  __meVars[${JSON.stringify(b.name)}] = (Number(__meVars[${JSON.stringify(b.name)}]) || 0) ${op} (${Number(b.value) || 0});`;
+        }
+        case "if_var": {
+          const op = ["==", "!=", ">", "<", ">=", "<="].includes(b.op) ? b.op : ">=";
+          return `  if ((Number(__meVars[${JSON.stringify(b.name)}]) || 0) ${op} (${Number(b.value) || 0})) { print(${JSON.stringify(b.msg)}); }`;
+        }
+        case "repeat": return `  for (let __meI = 0; __meI < Math.max(0, Math.min(100, Math.floor(${Number(b.count) || 0}))); __meI++) { print(${JSON.stringify(b.msg)}); }`;
+        case "timer": return `  if (!__meVars[${JSON.stringify(b.key)}]) __meVars[${JSON.stringify(b.key)}] = Date.now(); if (Date.now() - __meVars[${JSON.stringify(b.key)}] >= ${Math.max(50, Number(b.interval) || 1000)}) { __meVars[${JSON.stringify(b.key)}] = Date.now(); print(${JSON.stringify(b.msg)}); }`;
+        case "read_sensor": {
+          const fn = ["readPot", "readDistance", "readTemp", "readMotion", "joyX", "joyY", "gyroX", "gyroY"].includes(b.sensor) ? b.sensor : "readPot";
+          return `  __meVars[${JSON.stringify(b.name)}] = ${fn}();`;
+        }
+        case "set_pin": return `  digitalWrite(${JSON.stringify(b.pin)}, ${Number(b.value) ? 1 : 0});`;
         default:          return "";
       }
     }
@@ -1484,6 +1658,7 @@ function onUpdate(dt) {
       const startCode = (state.blocks.start || []).map(b => blockToJsLine(b, false)).join("\n");
       const updateCode = (state.blocks.update || []).map(b => blockToJsLine(b, true)).join("\n");
       const fullCode = `// Sincronizado desde Bloques Visuales
+let __meVars = {};
 function onStart() {
 ${startCode || "  // Sin bloques iniciales"}
 }
@@ -1529,7 +1704,7 @@ ${updateCode || "  // Sin bloques en bucle"}
           let html = "";
 
           if (b.type === "move_2d") {
-            html = `<span>Mover</span> ${selObj(b.target,"target")} <span>vx:</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="vx" value="${b.vx}"> <span>vy:</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="vy" value="${b.vy}">`;
+            html = `<span>Mover</span> ${selObj(b.target,"target")} <span>vx:</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" inputmode="decimal" type="number" data-field="vx" value="${b.vx}"><button type="button" class="block-sign-btn" data-sign="vx">±</button> <span>vy:</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" inputmode="decimal" type="number" data-field="vy" value="${b.vy}"><button type="button" class="block-sign-btn" data-sign="vy">±</button>`;
           } else if (b.type === "joy_move") {
             bg = "bg-sky-700";
             html = `<span>🕹️ Joystick</span> ${selObj(b.target,"target")} <span>X:</span><input class="w-12 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" data-field="speedX" value="${b.speedX}">`;
@@ -1561,6 +1736,30 @@ ${updateCode || "  // Sin bloques en bucle"}
           } else if (b.type === "print_msg") {
             bg = "bg-teal-600";
             html = `<span>💬 Consola:</span> <input class="w-40 bg-black/40 border border-white/25 rounded px-1.5 text-xs" type="text" data-field="msg" value="${b.msg}">`;
+          } else if (b.type === "set_var") {
+            bg = "bg-fuchsia-700";
+            html = `<span>🧠 Fijar variable</span><input class="w-24 bg-black/40 border border-white/25 rounded px-1.5 text-xs" type="text" data-field="name" value="${b.name}"><span>=</span><input class="w-16 bg-black/40 border border-white/25 rounded px-1 text-xs" inputmode="decimal" type="number" data-field="value" value="${b.value}">`;
+          } else if (b.type === "change_var") {
+            bg = "bg-fuchsia-800";
+            html = `<span>➕ Cambiar variable</span><input class="w-24 bg-black/40 border border-white/25 rounded px-1.5 text-xs" type="text" data-field="name" value="${b.name}"><span>por</span><input class="w-16 bg-black/40 border border-white/25 rounded px-1 text-xs" inputmode="decimal" type="number" data-field="amount" value="${b.amount}">`;
+          } else if (b.type === "math_var") {
+            bg = "bg-purple-800";
+            html = `<span>🧮</span><input class="w-20 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="name" value="${b.name}"><select class="bg-black/40 border border-white/25 rounded px-1 text-xs" data-field="op"><option ${b.op==="+"?"selected":""}>+</option><option ${b.op==="-"?"selected":""}>-</option><option ${b.op==="*"?"selected":""}>*</option><option ${b.op==="/"?"selected":""}>/</option><option ${b.op==="%"?"selected":""}>%</option></select><input class="w-14 bg-black/40 border border-white/25 rounded px-1 text-xs" inputmode="decimal" type="number" data-field="value" value="${b.value}">`;
+          } else if (b.type === "if_var") {
+            bg = "bg-orange-700";
+            html = `<span>❓ Si</span><input class="w-20 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="name" value="${b.name}"><select class="bg-black/40 border border-white/25 rounded px-1 text-xs" data-field="op">${["==","!=",">","<",">=","<="].map(op=>`<option value="${op}" ${b.op===op?"selected":""}>${op}</option>`).join("")}</select><input class="w-14 bg-black/40 border border-white/25 rounded px-1 text-xs" inputmode="decimal" type="number" data-field="value" value="${b.value}"><input class="w-28 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="msg" value="${b.msg}">`;
+          } else if (b.type === "repeat") {
+            bg = "bg-orange-800";
+            html = `<span>🔁 Repetir</span><input class="w-14 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" min="0" max="100" data-field="count" value="${b.count}"><span>veces:</span><input class="w-32 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="msg" value="${b.msg}">`;
+          } else if (b.type === "timer") {
+            bg = "bg-orange-900";
+            html = `<span>⏱ Cada ms</span><input class="w-16 bg-black/40 border border-white/25 rounded px-1 text-xs" type="number" min="50" data-field="interval" value="${b.interval}"><input class="w-32 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="msg" value="${b.msg}">`;
+          } else if (b.type === "read_sensor") {
+            bg = "bg-purple-800";
+            html = `<span>📥 Guardar</span><input class="w-20 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="name" value="${b.name}"><select class="bg-black/40 border border-white/25 rounded px-1 text-xs" data-field="sensor">${["readPot","readDistance","readTemp","readMotion","joyX","joyY","gyroX","gyroY"].map(fn=>`<option ${b.sensor===fn?"selected":""}>${fn}</option>`).join("")}</select>`;
+          } else if (b.type === "set_pin") {
+            bg = "bg-teal-700";
+            html = `<span>🔌 GPIO</span><input class="w-20 bg-black/40 border border-white/25 rounded px-1 text-xs" type="text" data-field="pin" value="${b.pin}"><select class="bg-black/40 border border-white/25 rounded px-1 text-xs" data-field="value"><option value="1" ${Number(b.value)===1?"selected":""}>HIGH</option><option value="0" ${Number(b.value)===0?"selected":""}>LOW</option></select>`;
           }
 
           row.classList.add(bg);
@@ -1577,6 +1776,15 @@ ${updateCode || "  // Sin bloques en bucle"}
           row.querySelectorAll("[data-field]").forEach(inp => {
             inp.oninput = inp.onchange = (e) => {
               b[inp.dataset.field] = inp.type === "number" ? (parseFloat(e.target.value) || 0) : e.target.value;
+              if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
+              else saveCurrentProject();
+            };
+          });
+          row.querySelectorAll("[data-sign]").forEach(btn => {
+            btn.onclick = () => {
+              const field = btn.dataset.sign;
+              b[field] = -Number(b[field] || 0);
+              renderBlocksWorkspace();
               if (document.getElementById("chkBlocksAutoSync").checked) compileBlocksToCode(true);
               else saveCurrentProject();
             };
@@ -2082,8 +2290,7 @@ ${updateCode || "  // Sin bloques en bucle"}
     function renderHardwareRack() {
       const rack = document.getElementById("hardwareRack");
       rack.innerHTML = "";
-      const arch = getBoard().arch;
-      const pinList = PIN_OPTIONS_BY_ARCH[arch] || PIN_OPTIONS_BY_ARCH.rp2;
+      const pinList = getBoardPins();
 
       const pinCounts = {};
       state.hardware.forEach(h => { pinCounts[h.pin] = (pinCounts[h.pin] || 0) + 1; });
@@ -2170,7 +2377,7 @@ ${updateCode || "  // Sin bloques en bucle"}
           controlHtml = `<div class="text-xs text-slate-300 font-semibold">🔌 ${hw.name} (${hw.type})</div>`;
         }
 
-        card.innerHTML = `${pinSelectorHtml}${controlHtml}`;
+        card.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-[11px] font-bold text-white truncate">${hw.name}</div><div class="text-[9px] text-slate-500 font-mono">ID: ${hw.id || hw.uid} · ${hw.type}</div></div></div>${pinSelectorHtml}${controlHtml}`;
         rack.appendChild(card);
       });
 
@@ -2373,10 +2580,10 @@ ${updateCode || "  // Sin bloques en bucle"}
       const scr = getScreen();
       const brd = getBoard();
       const sc = getScene();
-      const hwList = state.hardware.map(h => `${lang === "py" ? "#" : "//"} - ${h.name} (${h.type}) en ${h.pin}`).join("\n");
+      const hwList = state.hardware.map(h => `${lang === "py" ? "#" : "//"} - ${h.name} [ID: ${h.id || h.uid}] (${h.type}) en ${h.pin}`).join("\n");
 
       if (lang === "py") {
-        return `# MicroEngine beta 2 — MicroPython para ${brd.name} (${brd.mcu})
+        return `# MicroEngine beta 3 — MicroPython para ${brd.name} (${brd.mcu})
 # Pantalla: ${scr.name} | Dirección/Bus: ${scr.addr} (${scr.bus})
 #
 # CONEXIONES GPIO CONFIGURADAS:
@@ -2406,7 +2613,7 @@ while True:
       }
 
       if (lang === "ino") {
-        return `// MicroEngine beta 2 — Arduino C++ (.ino) para ${brd.name}
+        return `// MicroEngine beta 3 — Arduino C++ (.ino) para ${brd.name}
 // Pantalla Objetivo: ${scr.name} (${scr.addr})
 //
 // CONEXIONES CONFIGURADAS:
@@ -2433,7 +2640,7 @@ void loop() {
 }`;
       }
 
-      return `// MicroEngine beta 2 — SDK Nativo C++ (${brd.name} • ${brd.mcu})
+      return `// MicroEngine beta 3 — SDK Nativo C++ (${brd.name} • ${brd.mcu})
 // Pantalla: ${scr.name} (${scr.w}x${scr.h}) | Bus: ${scr.bus}
 //
 // CONEXIONES CONFIGURADAS:
@@ -2610,10 +2817,15 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
     function openHardwareCatalogModal() {
       const modal = document.getElementById("hwModal");
       const content = document.getElementById("hwModalContent");
-      const arch = getBoard().arch;
-      const pinList = PIN_OPTIONS_BY_ARCH[arch] || PIN_OPTIONS_BY_ARCH.rp2;
-
+      const pins = getBoardPins();
+      const board = getBoard();
+      document.getElementById("hwModalTitle").textContent = `🔌 Añadir componente · ${board.name}`;
       content.innerHTML = `
+        <div class="mb-3 rounded-xl border border-cyan-500/25 bg-cyan-500/5 p-3 text-[11px] text-slate-300">
+          <b class="text-cyan-300">Configuración según tu placa</b><br>
+          ${board.name}: ${pins.length} opciones GPIO mostradas. Elige un componente y después configura su nombre, ID y pin.
+          <div class="mt-1 text-amber-300">⚠️ La lista depende del modelo; algunos pines pueden tener funciones especiales o estar ocupados por periféricos integrados.</div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
           ${HW_CATALOG.map(c => `
             <div class="bg-[#070b13] border border-[#263349] rounded-xl p-3 flex flex-col justify-between gap-2">
@@ -2622,43 +2834,166 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
                 <p class="text-[11px] text-slate-400 mt-1">${c.desc}</p>
                 <pre class="mt-1.5 bg-black/60 text-cyan-300 font-mono text-[10px] p-1.5 rounded overflow-x-auto">${c.example}</pre>
               </div>
-              <button data-add-hw="${c.id}" class="w-full py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
-                + Conectar a ${getBoard().name}
-              </button>
+              <button data-config-hw="${c.id}" class="w-full py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs">Configurar componente →</button>
             </div>`).join("")}
         </div>`;
 
-      content.querySelectorAll("[data-add-hw]").forEach(btn => {
+      content.querySelectorAll("[data-config-hw]").forEach(btn => {
         btn.onclick = () => {
-          const item = HW_CATALOG.find(x => x.id === btn.dataset.addHw);
-          const used = new Set(state.hardware.map(h => h.pin));
-          const freePin = pinList.find(p => !used.has(p)) || pinList[0];
-          state.hardware.push({
-            uid: `hw_${Date.now()}`,
-            type: item.id,
-            name: `${item.defaultName}_${state.hardware.length + 1}`,
-            pin: freePin
-          });
-          renderHardwareRack();
-          renderBlocksWorkspace();
-          saveCurrentProject();
-          modal.classList.add("hidden");
-          showToast(`Conectado ${item.name} en ${freePin}`);
+          const item = HW_CATALOG.find(x => x.id === btn.dataset.configHw);
+          const nextIndex = state.hardware.length + 1;
+          const suggestedPin = recommendedPinFor(item, pins);
+          const freePins = pins.filter(pin => !state.hardware.some(h => h.pin === pin) || pin === suggestedPin);
+          const suggestedName = `${item.defaultName}_${nextIndex}`;
+          const suggestedId = `${item.id}_${nextIndex}`;
+          content.innerHTML = `
+            <div class="max-w-xl mx-auto space-y-3">
+              <button id="hwBackToCatalog" class="text-xs text-cyan-300 hover:text-cyan-200">← Volver al catálogo</button>
+              <div class="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-3">
+                <div class="font-bold text-white">${item.icon} ${item.name}</div><div class="text-[11px] text-slate-400 mt-1">${item.desc}</div>
+              </div>
+              <label class="block text-xs text-slate-300">Nombre visible
+                <input id="newHwName" maxlength="32" value="${suggestedName}" class="mt-1 w-full rounded-lg bg-[#070b13] border border-[#263349] px-3 py-2 text-sm text-white outline-none focus:border-cyan-500">
+              </label>
+              <label class="block text-xs text-slate-300">ID único del componente
+                <input id="newHwId" maxlength="32" value="${suggestedId}" class="mt-1 w-full rounded-lg bg-[#070b13] border border-[#263349] px-3 py-2 text-sm font-mono text-cyan-200 outline-none focus:border-cyan-500">
+              </label>
+              <label class="block text-xs text-slate-300">Pin de la placa · ${board.name}
+                <select id="newHwPin" class="mt-1 w-full rounded-lg bg-[#070b13] border border-[#263349] px-3 py-2 text-sm text-amber-200 outline-none">
+                  ${pins.map(pin => `<option value="${pin}" ${pin===suggestedPin?"selected":""}>${pin}${state.hardware.some(h=>h.pin===pin)?" · ya usado":""}</option>`).join("")}
+                </select>
+              </label>
+              <div class="rounded-lg bg-slate-900/80 p-2 text-[10px] text-slate-400">Recomendación: ${item.id === "joystick" || item.id === "pot" ? "usa una entrada ADC para leer valores analógicos." : item.id === "mpu6050" ? "el MPU6050 usa I2C; conecta SDA y SCL además de la alimentación." : item.id === "ultrasonic" ? "el HC-SR04 necesita dos señales: TRIG y ECHO; comprueba que ECHO no supere 3.3 V en Pico/ESP32." : "elige un GPIO libre y revisa el voltaje compatible del componente."}</div>
+              <div class="flex gap-2"><button id="confirmAddHw" class="flex-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-2 text-sm font-bold text-slate-950">＋ Añadir componente</button><button id="cancelAddHw" class="rounded-lg bg-slate-700 px-3 py-2 text-sm font-semibold text-white">Cancelar</button></div>
+              <p id="hwConfigError" class="hidden text-xs text-rose-300"></p>
+            </div>`;
+          document.getElementById("hwBackToCatalog").onclick = openHardwareCatalogModal;
+          document.getElementById("cancelAddHw").onclick = () => modal.classList.add("hidden");
+          document.getElementById("confirmAddHw").onclick = () => {
+            const name = document.getElementById("newHwName").value.trim();
+            const id = document.getElementById("newHwId").value.trim().replace(/\s+/g,"_");
+            const pin = document.getElementById("newHwPin").value;
+            const error = document.getElementById("hwConfigError");
+            if (!name || !id) { error.textContent = "El nombre y el ID son obligatorios."; error.classList.remove("hidden"); return; }
+            if (state.hardware.some(h => (h.id || h.uid) === id)) { error.textContent = "Ese ID ya existe. Escribe uno diferente."; error.classList.remove("hidden"); return; }
+            if (state.hardware.some(h => h.pin === pin)) { error.textContent = "Ese pin ya está asignado. Elige otro para evitar conflictos."; error.classList.remove("hidden"); return; }
+            state.hardware.push({ uid: `hw_${Date.now()}`, id, type: item.id, name, pin });
+            renderHardwareRack(); renderBlocksWorkspace(); saveCurrentProject();
+            modal.classList.add("hidden");
+            showToast(`${name} (${id}) conectado a ${pin}`);
+          };
         };
       });
       modal.classList.remove("hidden");
     }
 
+    function initViewportFloat() {
+      const pcb = document.getElementById("pcbContainer");
+      const dock = document.createElement("div");
+      dock.id = "viewportDock";
+      pcb.parentNode.insertBefore(dock, pcb);
+      dock.appendChild(pcb);
+      const floatWin = document.getElementById("viewportFloat");
+      const floatBody = document.getElementById("viewportFloatBody");
+      const restoreBtn = document.getElementById("viewportFloatRestore");
+      const isSmall = () => window.matchMedia("(max-width: 1120px)").matches;
+      window.syncMobileFloatingViewport = (tabName, forceFloat = false) => {
+        if (!isSmall()) {
+          floatWin.classList.add("hidden");
+          restoreBtn.classList.add("hidden");
+          dock.appendChild(pcb);
+          return;
+        }
+        if (tabName === "viewport" && !forceFloat) {
+          dock.appendChild(pcb);
+          floatWin.classList.add("hidden");
+          restoreBtn.classList.add("hidden");
+        } else {
+          floatBody.appendChild(pcb);
+          if (floatWin.dataset.minimized === "1") {
+            floatWin.classList.add("hidden");
+            restoreBtn.classList.remove("hidden");
+          } else {
+            floatWin.classList.remove("hidden");
+            restoreBtn.classList.add("hidden");
+          }
+        }
+      };
+      document.getElementById("viewportFloatHide").onclick = () => {
+        floatWin.classList.add("hidden");
+        floatWin.dataset.minimized = "1";
+        restoreBtn.classList.remove("hidden");
+      };
+      restoreBtn.onclick = () => {
+        floatWin.dataset.minimized = "0";
+        restoreBtn.classList.add("hidden");
+        floatWin.classList.remove("hidden");
+        floatBody.appendChild(pcb);
+      };
+      const handle = document.getElementById("viewportFloatHeader");
+      let drag = null;
+      handle.addEventListener("pointerdown", e => {
+        if (e.target.closest("button")) return;
+        const r = floatWin.getBoundingClientRect();
+        drag = { x: e.clientX - r.left, y: e.clientY - r.top };
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener("pointermove", e => {
+        if (!drag) return;
+        const left = Math.max(0, Math.min(window.innerWidth - floatWin.offsetWidth, e.clientX - drag.x));
+        const top = Math.max(0, Math.min(window.innerHeight - 90, e.clientY - drag.y));
+        floatWin.style.left = left + "px";
+        floatWin.style.top = top + "px";
+      });
+      const stopDrag = () => { drag = null; };
+      handle.addEventListener("pointerup", stopDrag);
+      handle.addEventListener("pointercancel", stopDrag);
+      window.addEventListener("resize", () => {
+        const active = document.querySelector(".tab-btn.active")?.dataset.tab || "viewport";
+        window.syncMobileFloatingViewport(active);
+      });
+    }
+
+    function insertAtCursor(text) {
+      const ed = document.getElementById("codeEditor");
+      const start = ed.selectionStart ?? ed.value.length;
+      const end = ed.selectionEnd ?? start;
+      ed.value = ed.value.slice(0, start) + text + ed.value.slice(end);
+      const pos = start + text.length;
+      ed.focus();
+      ed.setSelectionRange(pos, pos);
+      state.code = ed.value;
+      syncCodeEditorVisuals();
+      saveCurrentProject();
+    }
+
     function init() {
+      initViewportFloat();
+      const themeSelect = document.getElementById("engineThemeSelect");
+      const savedTheme = (() => { try { return localStorage.getItem("microengine_theme") || "midnight"; } catch(e) { return "midnight"; } })();
+      const applyEngineTheme = (theme) => { const allowed = ["midnight","dark","light","forest","violet"]; const value = allowed.includes(theme) ? theme : "midnight"; document.body.dataset.engineTheme = value; themeSelect.value = value; try { localStorage.setItem("microengine_theme", value); } catch(e) {} };
+      applyEngineTheme(savedTheme);
+      themeSelect.onchange = (e) => applyEngineTheme(e.target.value);
       const scrSel = document.getElementById("screenSelect");
       scrSel.innerHTML = SCREENS.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
       scrSel.onchange = (e) => applyScreenUI(e.target.value);
 
       document.getElementById("boardSelect").onchange = (e) => {
         state.boardId = e.target.value;
+        const validPins = getBoardPins();
+        const occupied = new Set();
+        state.hardware.forEach(hw => {
+          if (!validPins.includes(hw.pin) || occupied.has(hw.pin)) {
+            const item = HW_CATALOG.find(x => x.id === hw.type) || { id: hw.type, defaultPin: "" };
+            const preferred = recommendedPinFor(item, validPins);
+            hw.pin = validPins.find(pin => !occupied.has(pin) && pin === preferred) || validPins.find(pin => !occupied.has(pin)) || validPins[0];
+          }
+          occupied.add(hw.pin);
+        });
         updateRamMonitor();
         renderHardwareRack();
         renderBlocksWorkspace();
+        if (!document.getElementById("hwModal").classList.contains("hidden")) openHardwareCatalogModal();
         saveCurrentProject();
       };
       document.getElementById("projectTitleInput").oninput = (e) => {
@@ -2680,6 +3015,11 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         saveCurrentProject();
       };
       document.getElementById("btnWebSerial").onclick = toggleWebSerial;
+      document.getElementById("btnUploadCode").onclick = uploadMicroPythonCode;
+      detectPreviouslyAuthorizedBoard();
+      if (navigator.serial?.addEventListener) {
+        navigator.serial.addEventListener("connect", () => detectPreviouslyAuthorizedBoard());
+      }
 
       document.querySelectorAll(".mob-nav-btn").forEach(btn => {
         btn.onclick = () => {
@@ -2689,6 +3029,8 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
             b.className = "mob-nav-btn flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-400 flex flex-col items-center gap-0.5";
           });
           btn.className = "mob-nav-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex flex-col items-center gap-0.5";
+          const activeTab = document.querySelector(".tab-btn.active")?.dataset.tab || "viewport";
+          window.syncMobileFloatingViewport?.(activeTab, btn.dataset.panel !== "panelCenter");
         };
       });
 
@@ -2702,6 +3044,7 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
           const target = document.getElementById(`tab-${btn.dataset.tab}`);
           target.classList.remove("hidden");
           if (btn.dataset.tab === "blocks") renderBlocksWorkspace();
+          window.syncMobileFloatingViewport?.(btn.dataset.tab);
         };
       });
 
@@ -2909,7 +3252,10 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         document.getElementById("lineNumbers").scrollTop = e.target.scrollTop;
       };
       document.querySelectorAll(".api-chip").forEach(c => {
-        c.onclick = () => { codeEd.value += "\n" + c.dataset.insert; state.code = codeEd.value; syncCodeEditorVisuals(); };
+        c.onclick = () => { codeEd.value += "\n" + c.dataset.insert; state.code = codeEd.value; syncCodeEditorVisuals(); saveCurrentProject(); };
+      });
+      document.querySelectorAll("[data-insert-symbol]").forEach(btn => {
+        btn.onclick = () => insertAtCursor(btn.dataset.insertSymbol);
       });
       document.getElementById("btnFindNext").onclick = () => {
         const q = document.getElementById("codeSearchInput").value;
