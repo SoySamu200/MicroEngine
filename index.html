@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MicroEngine beta 3 — 2D/3D Engine, Bloques, MicroScript & Electrónica</title>
+  <title>MicroEngine beta 4 — 2D/3D Engine, Bloques, MicroScript & Electrónica</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 + GLTFLoader para motor 3D real -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -196,7 +196,7 @@
       #viewportFloat { max-height: 42vh; }
     }
 
-    /* Temas seleccionables de MicroEngine beta 3 */
+    /* Temas seleccionables de MicroEngine beta 4 */
     body[data-engine-theme="light"] { --bg-app:#e8edf5; --bg-panel:#f8fafc; --bg-elevated:#e2e8f0; --bg-input:#ffffff; --border:#cbd5e1; --text-main:#172033; --text-muted:#475569; }
     body[data-engine-theme="light"] main, body[data-engine-theme="light"] header { color:#172033; }
     body[data-engine-theme="light"] .bg-\[\#111827\] { background-color:#f8fafc !important; }
@@ -211,6 +211,81 @@
     body[data-engine-theme="violet"] .bg-\[\#111827\] { background-color:#1b1530 !important; }
     body[data-engine-theme="violet"] .bg-\[\#070b13\] { background-color:#0c0817 !important; }
     body[data-engine-theme="dark"] { --bg-app:#05070b; --bg-panel:#0d111a; --bg-elevated:#171e2b; --bg-input:#030508; --border:#263244; }
+
+    /* Beta 4: cambios de tema visibles y coherentes en toda la interfaz */
+    body, body header, body main, body aside, body section, body nav,
+    body button, body select, body input, body textarea, body .code-editor-shell,
+    body .code-gutter, body .code-highlight-layer, body .code-textarea-layer {
+      transition: background-color .22s ease, color .22s ease, border-color .22s ease,
+                  box-shadow .22s ease, filter .22s ease;
+    }
+    body[data-engine-theme="midnight"] { --bg-app:#090d16; --bg-panel:#111827; --bg-elevated:#1e293b; --bg-input:#070b13; --border:#263349; --text-main:#f1f5f9; --text-muted:#94a3b8; }
+    body[data-engine-theme="dark"] { --bg-app:#05070b; --bg-panel:#0d111a; --bg-elevated:#171e2b; --bg-input:#030508; --border:#263244; --text-main:#f8fafc; --text-muted:#a1a1aa; --cyan:#38bdf8; }
+    body[data-engine-theme="light"] { --bg-app:#e8edf5; --bg-panel:#f8fafc; --bg-elevated:#e2e8f0; --bg-input:#ffffff; --border:#b8c5d6; --text-main:#172033; --text-muted:#475569; --cyan:#0284c7; }
+    body[data-engine-theme="forest"] { --bg-app:#071711; --bg-panel:#10251c; --bg-elevated:#183629; --bg-input:#06120d; --border:#28513d; --text-main:#e7f8ed; --text-muted:#9fc6ad; --cyan:#34d399; }
+    body[data-engine-theme="violet"] { --bg-app:#100b1d; --bg-panel:#1b1530; --bg-elevated:#2b2147; --bg-input:#0c0817; --border:#49366f; --text-main:#f3eefe; --text-muted:#c4b5fd; --cyan:#c4b5fd; }
+    body[data-engine-theme="light"] header,
+    body[data-engine-theme="light"] aside,
+    body[data-engine-theme="light"] #panelCenter,
+    body[data-engine-theme="light"] #panelRight,
+    body[data-engine-theme="light"] #panelLeft,
+    body[data-engine-theme="light"] .mobile-nav-bar { background-color:var(--bg-panel) !important; }
+    body[data-engine-theme="light"] .bg-\[\#070b13\],
+    body[data-engine-theme="light"] .bg-\[\#060911\],
+    body[data-engine-theme="light"] .bg-\[\#05080f\] { background-color:var(--bg-input) !important; }
+    body[data-engine-theme="light"] .bg-\[\#111827\] { background-color:var(--bg-panel) !important; }
+    body[data-engine-theme="light"] .text-white,
+    body[data-engine-theme="light"] .text-slate-100,
+    body[data-engine-theme="light"] .text-slate-200 { color:var(--text-main) !important; }
+    body[data-engine-theme="light"] .text-slate-300,
+    body[data-engine-theme="light"] .text-slate-400 { color:var(--text-muted) !important; }
+    body[data-engine-theme="light"] input, body[data-engine-theme="light"] select,
+    body[data-engine-theme="light"] textarea { color:var(--text-main) !important; }
+    body[data-engine-theme="forest"] header,
+    body[data-engine-theme="forest"] aside,
+    body[data-engine-theme="forest"] #panelCenter,
+    body[data-engine-theme="forest"] .mobile-nav-bar { background-color:var(--bg-panel) !important; }
+    body[data-engine-theme="violet"] header,
+    body[data-engine-theme="violet"] aside,
+    body[data-engine-theme="violet"] #panelCenter,
+    body[data-engine-theme="violet"] .mobile-nav-bar { background-color:var(--bg-panel) !important; }
+    body.theme-switching::after {
+      content:"TEMA ACTUALIZADO"; position:fixed; top:68px; right:16px; z-index:100;
+      padding:8px 12px; border:1px solid var(--cyan); border-radius:10px;
+      color:var(--text-main); background:var(--bg-panel); font:700 10px ui-monospace,monospace;
+      letter-spacing:.12em; box-shadow:0 8px 28px #0005; animation:themePop 1.15s ease both;
+      pointer-events:none;
+    }
+    @keyframes themePop { 0%{opacity:0;transform:translateY(-8px) scale(.96)} 15%,75%{opacity:1;transform:none} 100%{opacity:0;transform:translateY(-4px)} }
+
+    /* Autocompletado estilo IDE */
+    .completion-menu { position:absolute; z-index:20; min-width:230px; max-width:min(360px,85vw);
+      max-height:220px; overflow:auto; border:1px solid #0e7490; border-radius:9px;
+      background:#0b1220; box-shadow:0 12px 30px #0009; padding:4px; color:#e2e8f0;
+      font:12px ui-monospace,monospace; }
+    .completion-item { display:flex; justify-content:space-between; gap:16px; width:100%;
+      padding:6px 8px; border:0; border-radius:5px; background:transparent; color:#e2e8f0;
+      text-align:left; cursor:pointer; }
+    .completion-item.active, .completion-item:hover { background:#164e63; color:#ecfeff; }
+    .completion-kind { color:#67e8f9; opacity:.8; font-size:10px; }
+    .code-editor-shell { position:relative; }
+    #codeCompletionMenu { position:absolute; left:54px; top:38px; }
+
+
+    body[data-engine-theme="dark"] header,
+    body[data-engine-theme="dark"] aside,
+    body[data-engine-theme="dark"] #panelCenter,
+    body[data-engine-theme="dark"] .mobile-nav-bar { background-color:var(--bg-panel) !important; }
+    body[data-engine-theme="dark"] .bg-\[\#070b13\],
+    body[data-engine-theme="dark"] .bg-\[\#060911\],
+    body[data-engine-theme="dark"] .bg-\[\#05080f\] { background-color:var(--bg-input) !important; }
+    body[data-engine-theme="forest"] .bg-\[\#070b13\],
+    body[data-engine-theme="forest"] .bg-\[\#060911\],
+    body[data-engine-theme="forest"] .bg-\[\#05080f\] { background-color:var(--bg-input) !important; }
+    body[data-engine-theme="violet"] .bg-\[\#070b13\],
+    body[data-engine-theme="violet"] .bg-\[\#060911\],
+    body[data-engine-theme="violet"] .bg-\[\#05080f\] { background-color:var(--bg-input) !important; }
+
   </style>
 </head>
 <body>
@@ -229,7 +304,7 @@
       </div>
       <div>
         <div class="flex items-center gap-1.5">
-          <span class="font-extrabold text-sm bg-gradient-to-r from-cyan-400 via-emerald-400 to-violet-400 bg-clip-text text-transparent">MicroEngine beta 3</span>
+          <span class="font-extrabold text-sm bg-gradient-to-r from-cyan-400 via-emerald-400 to-violet-400 bg-clip-text text-transparent">MicroEngine beta 4</span>
           <span id="modeBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/50">2D + HW</span>
         </div>
         <input id="projectTitleInput" class="bg-transparent border border-transparent hover:border-slate-700 focus:border-cyan-500 focus:bg-[#070b13] rounded px-1.5 py-0.5 text-xs text-slate-300 outline-none w-40" value="Pico Quest 2D" />
@@ -306,6 +381,9 @@
             <option value="sphere3d">Esfera 3D</option>
             <option value="pyramid3d">Pirámide 3D</option>
             <option value="plane3d">Suelo 3D (Plano)</option>
+            <option value="cylinder3d">Cilindro 3D</option>
+            <option value="cone3d">Cono 3D</option>
+            <option value="torus3d">Toroide 3D</option>
             <option value="light3d">Luz Puntual 3D</option>
           </optgroup>
         </select>
@@ -550,7 +628,8 @@
           <div id="lineNumbers" class="code-gutter">1</div>
           <div id="codeScrollContainer" class="code-layers">
             <pre id="codeHighlight" class="code-highlight-layer" aria-hidden="true"></pre>
-            <textarea id="codeEditor" class="code-textarea-layer" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            <textarea id="codeEditor" class="code-textarea-layer" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Editor MicroScript"></textarea>
+            <div id="codeCompletionMenu" class="completion-menu hidden" role="listbox" aria-label="Sugerencias de MicroScript"></div>
           </div>
         </div>
       </div>
@@ -604,7 +683,7 @@
   <div id="hubModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 z-50">
     <div class="bg-[#111827] border border-[#263349] rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 bg-slate-800/80 border-b border-[#263349] flex flex-wrap items-center justify-between gap-2">
-        <span class="font-extrabold text-sm text-white">🚀 Gestor de Proyectos — MicroEngine beta 3</span>
+        <span class="font-extrabold text-sm text-white">🚀 Gestor de Proyectos — MicroEngine beta 4</span>
         <div class="flex flex-wrap gap-1.5">
           <button id="btnDuplicateProject" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold">Duplicar Actual</button>
           <button id="btnExportJson" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-semibold">Exportar .JSON</button>
@@ -761,7 +840,15 @@
       { id: "ultrasonic", icon: "📡", defaultName: "Radar_SR04",   name: "Sensor Ultrasónico HC-SR04",  defaultPin: "GP14",        desc: "Medición de distancia por ultrasonido (2–400cm).", example: "let cm = readDistance();" },
       { id: "temp",       icon: "🌡️", defaultName: "Temp_DHT22",   name: "Sensor Temperatura DHT22/NTC",defaultPin: "GP27 (ADC1)", desc: "Lectura ambiental de -10°C a 80°C.", example: "let tempC = readTemp();" },
       { id: "pir",        icon: "🏃", defaultName: "PIR_HC_SR501", name: "Sensor Movimiento PIR",       defaultPin: "GP12",        desc: "Detector infrarrojo pasivo de presencia.", example: "if (readMotion()) setLed(255,0,0);" },
-      { id: "mpu6050",    icon: "🧭", defaultName: "IMU_MPU6050",  name: "Giroscopio / Acelerómetro",   defaultPin: "GP4",         desc: "Sensor inercial I2C de 6 ejes.", example: "obj.rotX = gyroY();" }
+      { id: "mpu6050",    icon: "🧭", defaultName: "IMU_MPU6050",  name: "Giroscopio / Acelerómetro",   defaultPin: "GP4",         desc: "Sensor inercial I2C de 6 ejes.", example: "obj.rotX = gyroY();" },
+      { id: "servo",      icon: "⚙️", defaultName: "Servo_1",      name: "Micro Servo SG90",            defaultPin: "GP16",        desc: "Control de posición mediante PWM (requiere alimentación adecuada).", example: "servoAngle(90);" },
+      { id: "relay",      icon: "🔌", defaultName: "Rele_1",       name: "Módulo relé",                 defaultPin: "GP17",        desc: "Conmutación de cargas usando un módulo compatible con 3.3 V.", example: 'digitalWrite("RELE_1", 1);' },
+      { id: "ldr",        icon: "☀️", defaultName: "LDR_1",        name: "Fotoresistencia LDR",         defaultPin: "GP26 (ADC0)",desc: "Lectura de luz mediante divisor resistivo y ADC.", example: "let luz = readLight();" },
+      { id: "dht11",      icon: "🌡️", defaultName: "DHT11_1",      name: "Sensor DHT11",                defaultPin: "GP27 (ADC1)",desc: "Temperatura y humedad; necesita su driver MicroPython.", example: "let temp = readTemp();" },
+      { id: "touch",      icon: "👆", defaultName: "Touch_1",      name: "Sensor táctil capacitivo",    defaultPin: "GP14",        desc: "Entrada digital táctil.", example: 'if (btn("TOUCH_1")) print("Tocado");' },
+      { id: "mosfet",     icon: "🔋", defaultName: "MOSFET_1",     name: "Módulo MOSFET lógico",        defaultPin: "GP18",        desc: "Control de cargas DC compatibles; revisa corriente y tensión.", example: 'digitalWrite("MOSFET_1", 1);' },
+      { id: "encoder",    icon: "🎚️", defaultName: "Encoder_1",    name: "Encoder rotatorio",           defaultPin: "GP19",        desc: "Lectura de giro con dos entradas digitales.", example: "let giro = readEncoder();" },
+      { id: "ir",         icon: "📡", defaultName: "IR_1",         name: "Receptor infrarrojo",         defaultPin: "GP20",        desc: "Recepción de señales IR con librería compatible.", example: "let tecla = readIR();" }
     ];
 
     // =========================================================================
@@ -1126,7 +1213,9 @@ function onUpdate(dt) {
       spriteUndoStack: [],
       spriteRedoStack: [],
       animPreviewTimer: null,
-      serialPort: null
+      serialPort: null,
+      completionItems: [],
+      completionIndex: 0
     };
 
     function getProjectsIndex() {
@@ -1288,6 +1377,12 @@ function onUpdate(dt) {
             mesh = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1, 4), mat);
           } else if (obj.type === "plane3d") {
             mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+          } else if (obj.type === "cylinder3d") {
+            mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 24), mat);
+          } else if (obj.type === "cone3d") {
+            mesh = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1, 24), mat);
+          } else if (obj.type === "torus3d") {
+            mesh = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.16, 12, 32), mat);
           } else if (obj.type === "light3d") {
             mesh = new THREE.PointLight(new THREE.Color(obj.color || "#ffffff"), 1.5, 20);
             const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), new THREE.MeshBasicMaterial({ color: obj.color || "#ffffff" }));
@@ -1390,32 +1485,128 @@ function onUpdate(dt) {
     }
 
     async function uploadMicroPythonCode() {
-      if (!runtime.serialPort) {
+      const port = runtime.serialPort;
+      if (!port) {
         showToast("Primero conecta la placa por USB Serial");
         return;
       }
       if (!["pico1", "pico2", "pico2w", "esp32", "esp32s3"].includes(state.boardId)) {
-        consolePrint("La carga directa desde el navegador está preparada para MicroPython. Para Arduino usa Arduino IDE o Arduino CLI.", "warn");
+        consolePrint("La carga directa del navegador solo admite placas con MicroPython. Para Arduino usa Arduino IDE o Arduino CLI.", "warn");
         showToast("Esta placa requiere su herramienta de carga");
         return;
       }
+      if (!port.readable || !port.writable) {
+        showToast("El puerto USB no está listo para transferir");
+        return;
+      }
+
       const code = buildFirmwareCode("py");
-      consolePrint("Aviso: la carga usa la plantilla MicroPython del exportador; los bloques y el MicroScript 2D/3D aún no se traducen íntegramente a firmware físico.", "warn");
-      const command = `f = open('main.py', 'w'); f.write(${JSON.stringify(code)}); f.close(); import machine; machine.reset()`;
+      const encoded = btoa(unescape(encodeURIComponent(code)));
+      const command = `import ubinascii; f=open('main.py','wb'); f.write(ubinascii.a2b_base64('${encoded}')); f.close()`;
+      const enc = new TextEncoder();
+      let reader, writer, pendingRead = null;
+      let readBuffer = new Uint8Array(0);
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const nextRead = async (timeoutMs) => {
+        if (!pendingRead) pendingRead = reader.read();
+        const result = await Promise.race([
+          pendingRead,
+          wait(timeoutMs).then(() => ({ timeout: true }))
+        ]);
+        if (!result.timeout) pendingRead = null;
+        return result;
+      };
+
+      const readBytes = async (count, timeoutMs = 3500) => {
+        const deadline = Date.now() + timeoutMs;
+        while (readBuffer.length < count && Date.now() < deadline) {
+          const remaining = Math.max(1, deadline - Date.now());
+          const result = await nextRead(remaining);
+          if (result.timeout) break;
+          if (result.done) throw new Error("La placa cerró el puerto serial.");
+          const incoming = result.value || new Uint8Array(0);
+          const merged = new Uint8Array(readBuffer.length + incoming.length);
+          merged.set(readBuffer); merged.set(incoming, readBuffer.length); readBuffer = merged;
+        }
+        if (readBuffer.length < count) throw new Error("Tiempo agotado esperando respuesta de MicroPython.");
+        const out = readBuffer.slice(0, count);
+        readBuffer = readBuffer.slice(count);
+        return out;
+      };
+      const readUntil = async (needle, timeoutMs = 3500) => {
+        const target = enc.encode(needle);
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+          if (readBuffer.length >= target.length) {
+            outer: for (let i = 0; i <= readBuffer.length - target.length; i++) {
+              for (let j = 0; j < target.length; j++) if (readBuffer[i + j] !== target[j]) continue outer;
+              const end = i + target.length;
+              const out = readBuffer.slice(0, end);
+              readBuffer = readBuffer.slice(end);
+              return out;
+            }
+          }
+          const result = await nextRead(Math.max(1, deadline - Date.now()));
+          if (result.timeout) break;
+          if (result.done) throw new Error("La placa cerró el puerto serial.");
+          const incoming = result.value || new Uint8Array(0);
+          const merged = new Uint8Array(readBuffer.length + incoming.length);
+          merged.set(readBuffer); merged.set(incoming, readBuffer.length); readBuffer = merged;
+        }
+        throw new Error(`No llegó la respuesta esperada de la placa (${needle}).`);
+      };
+      const send = async bytes => writer.write(bytes);
+
       try {
-        const writer = runtime.serialPort.writable.getWriter();
-        const enc = new TextEncoder();
-        // Ctrl-C x2, Ctrl-A enters MicroPython raw REPL; Ctrl-D executes the transfer command.
-        await writer.write(enc.encode("\x03\x03\x01"));
-        await new Promise(resolve => setTimeout(resolve, 180));
-        await writer.write(enc.encode(command + "\x04"));
-        writer.releaseLock();
-        consolePrint("Se enviaron los bytes de main.py. La placa debe estar ejecutando MicroPython y aceptar Raw REPL.", "info");
-        consolePrint("Si no se reinicia o no aparece el programa, verifica el firmware MicroPython y el monitor serial.", "warn");
-        showToast("Transferencia enviada; comprueba la placa");
+        consolePrint("Preparando transferencia MicroPython…", "info");
+        reader = port.readable.getReader();
+        writer = port.writable.getWriter();
+
+        // Interrumpir cualquier programa activo y entrar al Raw REPL.
+        await send(enc.encode("\x03\x03"));
+        await wait(120);
+        await send(enc.encode("\x01"));
+        await readUntil(">", 5000);
+
+        // Solicitar Raw-Paste Mode (protocolo oficial de MicroPython).
+        await send(new Uint8Array([0x05]));
+        const handshake = await readBytes(4, 4000);
+        if (handshake[0] !== 0x52 || handshake[1] !== 0x01) {
+          throw new Error("Este firmware no ofrece Raw-Paste Mode. Actualiza MicroPython o usa mpremote.");
+        }
+        const windowSize = handshake[2] | (handshake[3] << 8);
+        if (!windowSize) throw new Error("La placa indicó una ventana de transferencia inválida.");
+
+        const payload = enc.encode(command);
+        let offset = 0;
+        let windowUsed = 0;
+        while (offset < payload.length) {
+          const size = Math.min(windowSize - windowUsed, payload.length - offset, 256);
+          await send(payload.slice(offset, offset + size));
+          offset += size;
+          windowUsed += size;
+          if (windowUsed >= windowSize) {
+            const ack = await readBytes(1, 5000);
+            if (ack[0] !== 0x01) throw new Error("La placa rechazó un bloque de datos.");
+            windowUsed = 0;
+          }
+        }
+        await send(new Uint8Array([0x04]));
+        const result = await readUntil(">", 12000);
+        const output = new TextDecoder().decode(result);
+        if (/Traceback|Error:/i.test(output)) throw new Error(output.slice(-500));
+        // Raw REPL Ctrl-D performs a soft reboot; main.py is executed at startup.
+        await send(new Uint8Array([0x04]));
+        await wait(900);
+        consolePrint(`Transferencia completada: main.py (${payload.length} bytes de comando).`, "success");
+        consolePrint("La placa recibió el firmware y se reinició. La carga corresponde al firmware MicroPython generado; MicroScript del simulador aún no se transpila automáticamente a código físico.", "warn");
+        showToast("Firmware enviado a la placa");
       } catch (err) {
-        consolePrint(`Error al enviar el firmware: ${err.message}`, "error");
-        showToast("No se pudo enviar el código");
+        consolePrint(`Error al subir código: ${err.message}`, "error");
+        showToast("No se pudo completar la carga");
+      } finally {
+        try { reader?.releaseLock(); } catch (e) {}
+        try { writer?.releaseLock(); } catch (e) {}
       }
     }
 
@@ -2583,7 +2774,8 @@ ${updateCode || "  // Sin bloques en bucle"}
       const hwList = state.hardware.map(h => `${lang === "py" ? "#" : "//"} - ${h.name} [ID: ${h.id || h.uid}] (${h.type}) en ${h.pin}`).join("\n");
 
       if (lang === "py") {
-        return `# MicroEngine beta 3 — MicroPython para ${brd.name} (${brd.mcu})
+        return `# MicroEngine beta 4 — MicroPython para ${brd.name} (${brd.mcu})
+# Nota: MicroScript del editor se ejecuta en el simulador; este archivo es el firmware físico generado.
 # Pantalla: ${scr.name} | Dirección/Bus: ${scr.addr} (${scr.bus})
 #
 # CONEXIONES GPIO CONFIGURADAS:
@@ -2613,7 +2805,7 @@ while True:
       }
 
       if (lang === "ino") {
-        return `// MicroEngine beta 3 — Arduino C++ (.ino) para ${brd.name}
+        return `// MicroEngine beta 4 — Arduino C++ (.ino) para ${brd.name}
 // Pantalla Objetivo: ${scr.name} (${scr.addr})
 //
 // CONEXIONES CONFIGURADAS:
@@ -2640,7 +2832,7 @@ void loop() {
 }`;
       }
 
-      return `// MicroEngine beta 3 — SDK Nativo C++ (${brd.name} • ${brd.mcu})
+      return `// MicroEngine beta 4 — SDK Nativo C++ (${brd.name} • ${brd.mcu})
 // Pantalla: ${scr.name} (${scr.w}x${scr.h}) | Bus: ${scr.bus}
 //
 // CONEXIONES CONFIGURADAS:
@@ -2954,6 +3146,75 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
       });
     }
 
+
+    const MICROENGINE_COMPLETIONS = [
+      ["onStart", "función · se ejecuta al iniciar", "function onStart() {\n  \n}"],
+      ["onUpdate", "función · bucle de actualización", "function onUpdate(dt) {\n  \n}"],
+      ["print", "consola", "print()"], ["getObject", "escena", "getObject(\"player\")"],
+      ["spawn", "escena", "spawn(\"rect\", 20, 20)"], ["destroy", "escena", "destroy(obj)"],
+      ["loadScene", "escena", "loadScene(\"Escena 2\")"], ["btn", "entrada", "btn(\"RIGHT\")"],
+      ["joyX", "joystick", "joyX()"], ["joyY", "joystick", "joyY()"],
+      ["collide", "colisión", "collide(a, b)"], ["tone", "audio", "tone(880, 120)"],
+      ["setLed", "GPIO", "setLed(0, 255, 180)"], ["digitalWrite", "GPIO", "digitalWrite(\"GP25\", 1)"],
+      ["readPot", "sensor", "readPot()"], ["readDistance", "sensor", "readDistance()"],
+      ["readTemp", "sensor", "readTemp()"], ["readMotion", "sensor", "readMotion()"],
+      ["gyroX", "sensor", "gyroX()"], ["gyroY", "sensor", "gyroY()"],
+      ["Math.random", "JavaScript", "Math.random()"], ["Math.abs", "JavaScript", "Math.abs()"],
+      ["Math.floor", "JavaScript", "Math.floor()"], ["const", "palabra clave", "const nombre = 0;"],
+      ["let", "palabra clave", "let nombre = 0;"], ["if", "estructura", "if (condicion) {\n  \n}"],
+      ["for", "estructura", "for (let i = 0; i < 10; i++) {\n  \n}"],
+      ["function", "estructura", "function nombre() {\n  \n}"]
+    ];
+
+    function hideCodeCompletions() {
+      const menu = document.getElementById("codeCompletionMenu");
+      if (menu) menu.classList.add("hidden");
+      runtime.completionItems = [];
+      runtime.completionIndex = 0;
+    }
+
+    function acceptCodeCompletion(item) {
+      const ed = document.getElementById("codeEditor");
+      if (!item || !ed) return;
+      const start = ed.selectionStart, end = ed.selectionEnd;
+      const before = ed.value.slice(0, start);
+      const match = before.match(/[A-Za-z_$][\w$.]*$/);
+      const from = match ? start - match[0].length : start;
+      const insert = item[2];
+      ed.value = ed.value.slice(0, from) + insert + ed.value.slice(end);
+      const cursor = from + (insert.includes("\n") ? insert.indexOf("\n") + 3 : insert.endsWith("()") ? insert.length - 1 : insert.length);
+      ed.focus(); ed.setSelectionRange(cursor, cursor);
+      state.code = ed.value;
+      syncCodeEditorVisuals(); saveCurrentProject(); hideCodeCompletions();
+    }
+
+    function updateCodeCompletions() {
+      const ed = document.getElementById("codeEditor");
+      const menu = document.getElementById("codeCompletionMenu");
+      if (!ed || !menu) return;
+      const before = ed.value.slice(0, ed.selectionStart);
+      const match = before.match(/[A-Za-z_$][\w$.]*$/);
+      if (!match || match[0].length < 1) { hideCodeCompletions(); return; }
+      const query = match[0].toLowerCase();
+      const found = MICROENGINE_COMPLETIONS.filter(item => item[0].toLowerCase().startsWith(query)).slice(0, 9);
+      if (!found.length) { hideCodeCompletions(); return; }
+      runtime.completionItems = found; runtime.completionIndex = 0;
+      menu.innerHTML = found.map((item, index) =>
+        `<button type="button" class="completion-item ${index === 0 ? "active" : ""}" data-complete-index="${index}"><span>${item[0]}</span><span class="completion-kind">${item[1]}</span></button>`
+      ).join("");
+      menu.classList.remove("hidden");
+      menu.querySelectorAll("[data-complete-index]").forEach(button => {
+        button.onmousedown = event => event.preventDefault();
+        button.onclick = () => acceptCodeCompletion(runtime.completionItems[Number(button.dataset.completeIndex)]);
+      });
+      const shell = ed.closest(".code-editor-shell");
+      const line = before.split("\n").length - 1;
+      const col = before.length - (before.lastIndexOf("\n") + 1);
+      const lineHeight = 13 * 1.55;
+      menu.style.top = `${Math.min(210, 12 + line * lineHeight - ed.scrollTop + lineHeight)}px`;
+      menu.style.left = `${Math.min(420, Math.max(54, 54 + col * 7.8 - ed.scrollLeft))}px`;
+    }
+
     function insertAtCursor(text) {
       const ed = document.getElementById("codeEditor");
       const start = ed.selectionStart ?? ed.value.length;
@@ -2971,9 +3232,23 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
       initViewportFloat();
       const themeSelect = document.getElementById("engineThemeSelect");
       const savedTheme = (() => { try { return localStorage.getItem("microengine_theme") || "midnight"; } catch(e) { return "midnight"; } })();
-      const applyEngineTheme = (theme) => { const allowed = ["midnight","dark","light","forest","violet"]; const value = allowed.includes(theme) ? theme : "midnight"; document.body.dataset.engineTheme = value; themeSelect.value = value; try { localStorage.setItem("microengine_theme", value); } catch(e) {} };
+      const applyEngineTheme = (theme, announce = false) => {
+        const allowed = ["midnight","dark","light","forest","violet"];
+        const value = allowed.includes(theme) ? theme : "midnight";
+        document.body.dataset.engineTheme = value;
+        themeSelect.value = value;
+        try { localStorage.setItem("microengine_theme", value); } catch(e) {}
+        if (announce) {
+          document.body.classList.remove("theme-switching");
+          void document.body.offsetWidth;
+          document.body.classList.add("theme-switching");
+          clearTimeout(window.__meThemeTimer);
+          window.__meThemeTimer = setTimeout(() => document.body.classList.remove("theme-switching"), 1200);
+          showToast(`Tema aplicado: ${themeSelect.options[themeSelect.selectedIndex].text}`);
+        }
+      };
       applyEngineTheme(savedTheme);
-      themeSelect.onchange = (e) => applyEngineTheme(e.target.value);
+      themeSelect.onchange = (e) => applyEngineTheme(e.target.value, true);
       const scrSel = document.getElementById("screenSelect");
       scrSel.innerHTML = SCREENS.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
       scrSel.onchange = (e) => applyScreenUI(e.target.value);
@@ -3247,9 +3522,37 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
       };
 
       const codeEd = document.getElementById("codeEditor");
-      codeEd.oninput = () => { state.code = codeEd.value; syncCodeEditorVisuals(); saveCurrentProject(); };
+      codeEd.oninput = () => { state.code = codeEd.value; syncCodeEditorVisuals(); saveCurrentProject(); updateCodeCompletions(); };
+      codeEd.onkeydown = (e) => {
+        const menu = document.getElementById("codeCompletionMenu");
+        const items = runtime.completionItems || [];
+        if (!menu.classList.contains("hidden") && items.length) {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            runtime.completionIndex = (runtime.completionIndex + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+            menu.querySelectorAll(".completion-item").forEach((el, i) => el.classList.toggle("active", i === runtime.completionIndex));
+            return;
+          }
+          if (e.key === "Tab" || e.key === "Enter") {
+            e.preventDefault(); acceptCodeCompletion(items[runtime.completionIndex]); return;
+          }
+          if (e.key === "Escape") { hideCodeCompletions(); return; }
+        }
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const a = codeEd.selectionStart, b = codeEd.selectionEnd;
+          codeEd.setRangeText("  ", a, b, "end");
+          state.code = codeEd.value; syncCodeEditorVisuals(); saveCurrentProject();
+        }
+        if (e.key === "Enter") {
+          const lineStart = codeEd.value.lastIndexOf("\n", codeEd.selectionStart - 1) + 1;
+          const indent = (codeEd.value.slice(lineStart, codeEd.selectionStart).match(/^\s*/) || [""])[0];
+          if (indent) { e.preventDefault(); insertAtCursor("\n" + indent); }
+        }
+      };
       document.getElementById("codeScrollContainer").onscroll = (e) => {
         document.getElementById("lineNumbers").scrollTop = e.target.scrollTop;
+        hideCodeCompletions();
       };
       document.querySelectorAll(".api-chip").forEach(c => {
         c.onclick = () => { codeEd.value += "\n" + c.dataset.insert; state.code = codeEd.value; syncCodeEditorVisuals(); saveCurrentProject(); };
