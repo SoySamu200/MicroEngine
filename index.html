@@ -349,7 +349,8 @@
         <span id="serialDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
         <span>USB Serial</span>
       </button>
-      <button id="btnUploadCode" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs" title="Enviar firmware MicroPython a la placa conectada">⬆ Subir código</button>
+      <button id="btnUploadCode" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs" title="Enviar firmware a la placa conectada: MicroPython (Pico/ESP32) o archivo .hex (Arduino Uno). Shift+clic para elegir otro .hex">⬆ Subir código</button>
+      <input type="file" id="inputArduinoHex" accept=".hex,text/plain" class="hidden" />
 
       <button id="btnExportModal" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-600 hover:opacity-95 text-white font-bold text-xs shadow-md">
         ⬇ Compilar / Exportar
@@ -1484,14 +1485,193 @@ function onUpdate(dt) {
       }
     }
 
-    async function uploadMicroPythonCode() {
+    // =========================================================================
+    // 5B. CARGA DIRECTA ARDUINO UNO (STK500v1 sobre Web Serial, bootloader Optiboot)
+    // El navegador no compila C++: el usuario compila en Arduino IDE y sube el .hex.
+    // =========================================================================
+    const ARDUINO_UNO_FLASH = { size: 32768, pageSize: 128, bootloaderStart: 0x7E00 };
+
+    // Convierte un Intel HEX (Arduino IDE: Sketch > Exportar binario compilado) a un buffer de flash.
+    function parseIntelHexForUno(text) {
+      const flash = new Uint8Array(ARDUINO_UNO_FLASH.size).fill(0xff);
+      let base = 0, used = 0, eof = false;
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        if (line[0] !== ":" || line.length < 11) throw new Error("El archivo no es un Intel HEX válido.");
+        const bytes = [];
+        for (let i = 1; i + 1 < line.length; i += 2) bytes.push(parseInt(line.substr(i, 2), 16));
+        if (bytes.some(b => Number.isNaN(b))) throw new Error("El archivo HEX contiene caracteres no válidos.");
+        const len = bytes[0];
+        if (bytes.length !== len + 5) throw new Error("Línea HEX con longitud incorrecta.");
+        if (bytes.reduce((a, b) => (a + b) & 0xff, 0) !== 0) throw new Error("Checksum incorrecto en el archivo HEX.");
+        const addr = (bytes[1] << 8) | bytes[2];
+        const type = bytes[3];
+        const data = bytes.slice(4, 4 + len);
+        if (type === 0x00) {
+          for (let i = 0; i < len; i++) {
+            const a = base + addr + i;
+            if (a >= ARDUINO_UNO_FLASH.bootloaderStart) {
+              throw new Error("El programa ocupa la zona del bootloader (0x7E00+). Compila para Arduino Uno y exporta solo el sketch.");
+            }
+            flash[a] = data[i];
+            used = Math.max(used, a + 1);
+          }
+        } else if (type === 0x01) { eof = true; break; }
+        else if (type === 0x02) base = ((data[0] << 8) | data[1]) << 4;
+        else if (type === 0x04) base = ((data[0] << 8) | data[1]) << 16;
+      }
+      if (!eof) throw new Error("El HEX no tiene el registro de fin (:00000001FF).");
+      return { flash, used };
+    }
+
+    // Abre el selector de archivos. Debe llamarse de forma síncrona dentro del clic del usuario.
+    function pickHexFile() {
+      return new Promise(resolve => {
+        const input = document.getElementById("inputArduinoHex");
+        input.value = "";
+        input.onchange = () => resolve(input.files?.[0] || null);
+        input.click();
+      });
+    }
+
+    async function flashArduinoUno(port, hexText, log) {
+      const { flash, used } = parseIntelHexForUno(hexText);
+      if (!used) throw new Error("El archivo HEX no contiene datos de programa.");
+      const { pageSize } = ARDUINO_UNO_FLASH;
+      const pageCount = Math.ceil(used / pageSize);
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const reader = port.readable.getReader();
+      const writer = port.writable.getWriter();
+      let pendingRead = null;
+      let rx = [];
+
+      const pump = async (timeoutMs) => {
+        if (!pendingRead) pendingRead = reader.read();
+        const res = await Promise.race([pendingRead, sleep(timeoutMs).then(() => null)]);
+        if (res === null) return;
+        pendingRead = null;
+        if (res.done) throw new Error("La placa cerró el puerto.");
+        for (const b of res.value) rx.push(b);
+      };
+      const readBytes = async (n, timeoutMs) => {
+        const deadline = Date.now() + timeoutMs;
+        while (rx.length < n) {
+          const left = deadline - Date.now();
+          if (left <= 0) throw new Error("tiempo agotado");
+          await pump(left);
+        }
+        return rx.splice(0, n);
+      };
+      const expectOK = async (what, timeoutMs = 1500) => {
+        let r;
+        try { r = await readBytes(2, timeoutMs); }
+        catch (e) { throw new Error(`sin respuesta de la placa al ${what}`); }
+        if (r[0] !== 0x14 || r[1] !== 0x10) {
+          throw new Error(`la placa rechazó ${what} (respuesta ${r.map(b => b.toString(16).padStart(2, "0")).join(" ")})`);
+        }
+      };
+      const cmd = async (bytes, what) => {
+        await writer.write(new Uint8Array(bytes));
+        await expectOK(what);
+      };
+      const resetBoard = async () => {
+        // Flanco de bajada en DTR: el ATmega16U2 de la Uno lo convierte en pulso de RESET.
+        await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+        await sleep(50);
+        await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+        await sleep(250);
+        await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+        await sleep(100);
+        rx = [];
+      };
+      const sync = async () => {
+        for (let i = 0; i < 12; i++) {
+          rx = [];
+          await writer.write(new Uint8Array([0x30, 0x20])); // STK_GET_SYNC + CRC_EOP
+          try { await expectOK("sincronización", 400); return; }
+          catch (e) { await sleep(40); }
+        }
+        throw new Error("no se pudo sincronizar con el bootloader. Verifica que sea Arduino Uno R3 y el puerto correcto.");
+      };
+
+      try {
+        log("Reiniciando la placa para entrar al bootloader…");
+        await resetBoard();
+        await sync();
+        log("Sincronizado con Optiboot. Escribiendo flash…");
+        await cmd([0x50, 0x20], "entrar en modo programación");
+
+        for (let p = 0; p < pageCount; p++) {
+          const addr = p * pageSize;
+          const word = addr >> 1; // STK500 usa direcciones de palabra
+          await cmd([0x55, word & 0xff, (word >> 8) & 0xff, 0x20], `posicionar la página ${p}`);
+          const page = flash.slice(addr, addr + pageSize);
+          await cmd([0x64, (pageSize >> 8) & 0xff, pageSize & 0xff, 0x46, ...page, 0x20], `escribir la página ${p}`);
+          if (p % 16 === 0 || p === pageCount - 1) log(`Escribiendo… ${Math.round((p + 1) / pageCount * 100)}%`);
+        }
+
+        log("Verificando lo escrito…");
+        for (let p = 0; p < pageCount; p++) {
+          const addr = p * pageSize;
+          const word = addr >> 1;
+          await cmd([0x55, word & 0xff, (word >> 8) & 0xff, 0x20], `posicionar la verificación ${p}`);
+          await writer.write(new Uint8Array([0x74, (pageSize >> 8) & 0xff, pageSize & 0xff, 0x46, 0x20])); // STK_READ_PAGE
+          const head = await readBytes(1, 1500);
+          if (head[0] !== 0x14) throw new Error(`fallo al leer la página ${p} para verificar.`);
+          const got = await readBytes(pageSize, 2000);
+          const tail = await readBytes(1, 1500);
+          if (tail[0] !== 0x10) throw new Error(`fallo al cerrar la lectura de la página ${p}.`);
+          for (let i = 0; i < pageSize; i++) {
+            if (got[i] !== flash[addr + i]) {
+              throw new Error(`verificación fallida en la dirección 0x${(addr + i).toString(16)}.`);
+            }
+          }
+        }
+
+        await cmd([0x51, 0x20], "salir del modo programación"); // STK_LEAVE_PROGMODE
+        await resetBoard();
+        log(`Programa escrito y verificado (${used} bytes). Arduino Uno reiniciado.`);
+      } finally {
+        pendingRead?.catch(() => {});
+        try { reader.releaseLock(); } catch (e) {}
+        try { writer.releaseLock(); } catch (e) {}
+      }
+    }
+
+    async function uploadArduinoUnoFlow(port, forcePick) {
+      if (!port.readable || !port.writable) {
+        showToast("El puerto USB no está listo para transferir");
+        return;
+      }
+      if (!runtime.arduinoHex || forcePick) {
+        consolePrint("Selecciona el .hex compilado en Arduino IDE (Sketch › Exportar binario compilado). Mantén Shift al pulsar Subir para cambiar de archivo.", "info");
+        const file = await pickHexFile();
+        if (!file) { consolePrint("Carga cancelada: no se seleccionó ningún archivo.", "warn"); return; }
+        runtime.arduinoHex = { name: file.name, text: await file.text() };
+      }
+      consolePrint(`Subiendo "${runtime.arduinoHex.name}" a Arduino Uno R3 (STK500v1, 115200 baudios)…`, "info");
+      try {
+        await flashArduinoUno(port, runtime.arduinoHex.text, msg => consolePrint(msg, "info"));
+        consolePrint("Carga completada en Arduino Uno.", "success");
+        showToast("Programa cargado en Arduino Uno");
+      } catch (err) {
+        consolePrint(`Error al subir a Arduino: ${err.message}`, "error");
+        showToast("No se pudo completar la carga");
+      }
+    }
+
+    async function uploadMicroPythonCode(evt) {
       const port = runtime.serialPort;
       if (!port) {
         showToast("Primero conecta la placa por USB Serial");
         return;
       }
+      // Arduino Uno: flujo STK500v1 con .hex (debe seguir síncrono hasta el selector de archivos).
+      if (state.boardId === "arduino_uno") {
+        return uploadArduinoUnoFlow(port, !!evt?.shiftKey);
+      }
       if (!["pico1", "pico2", "pico2w", "esp32", "esp32s3"].includes(state.boardId)) {
-        consolePrint("La carga directa del navegador solo admite placas con MicroPython. Para Arduino usa Arduino IDE o Arduino CLI.", "warn");
+        consolePrint("Esta placa no tiene un cargador directo en el navegador. Usa su herramienta oficial (Arduino IDE, mpremote, esptool…).", "warn");
         showToast("Esta placa requiere su herramienta de carga");
         return;
       }
