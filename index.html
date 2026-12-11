@@ -749,6 +749,7 @@
           </div>
           <div class="flex gap-1.5">
             <button id="btnCopyCode" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">📋 Copiar</button>
+            <button id="btnBundleProject" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-600 hover:opacity-95 text-white text-xs font-bold">📦 Proyecto completo (.zip)</button>
             <button id="btnDownloadCode" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">⬇ Descargar Archivo</button>
           </div>
         </div>
@@ -2924,6 +2925,140 @@ ${updateCode || "  // Sin bloques en bucle"}
     // =========================================================================
     // 11. GENERADOR DE CÓDIGO REAL POR PLACA Y PANTALLA (PY / CPP / ARDUINO)
     // =========================================================================
+    // =========================================================================
+    // 11B. EXPORTAR PROYECTO COMPLETO (.zip sin dependencias externas)
+    // =========================================================================
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    // ZIP en modo "stored" (sin compresión): válido para cualquier descompresor.
+    function buildZip(files) {
+      const enc = new TextEncoder();
+      const u16 = v => [v & 0xff, (v >>> 8) & 0xff];
+      const u32 = v => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
+      const chunks = [];
+      const central = [];
+      let offset = 0;
+
+      for (const f of files) {
+        const name = enc.encode(f.name);
+        const data = enc.encode(f.text);
+        const crc = crc32(data);
+        const local = new Uint8Array([
+          ...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+          ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)
+        ]);
+        chunks.push(local, name, data);
+        central.push({ name, crc, size: data.length, offset });
+        offset += local.length + name.length + data.length;
+      }
+
+      const cdStart = offset;
+      let cdSize = 0;
+      for (const c of central) {
+        const hdr = new Uint8Array([
+          ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+          ...u32(c.crc), ...u32(c.size), ...u32(c.size), ...u16(c.name.length), ...u16(0), ...u16(0),
+          ...u16(0), ...u16(0), ...u32(0), ...u32(c.offset)
+        ]);
+        chunks.push(hdr, c.name);
+        cdSize += hdr.length + c.name.length;
+      }
+      chunks.push(new Uint8Array([
+        ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(central.length), ...u16(central.length),
+        ...u32(cdSize), ...u32(cdStart), ...u16(0)
+      ]));
+      return new Blob(chunks, { type: "application/zip" });
+    }
+
+    function projectSlug() {
+      const s = (state.projectName || "proyecto").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      return s || "proyecto";
+    }
+
+    function buildProjectFiles() {
+      const slug = projectSlug();
+      const sketch = `micro_${slug}`; // Arduino IDE exige que la carpeta y el .ino tengan el mismo nombre
+      const brd = getBoard();
+      const scr = getScreen();
+      const libs = getRequiredLibraries("ino");
+      const pins = (state.hardware || []).map(h => `- ${h.name} (${h.type}) → ${h.pin} [ID: ${h.id || h.uid}]`).join("\n") || "- Sin periféricos";
+      const libLines = libs.map(l => `- ${l.name}: ${l.cmd}`).join("\n");
+
+      const readme = `# ${state.projectName || "Proyecto MicroEngine"}
+
+Exportado desde MicroEngine beta 4 el ${new Date().toLocaleString("es")}.
+
+## Configuración
+- Placa: ${brd.name} (${brd.mcu})
+- Pantalla / modo: ${scr.name} (${scr.bus || ""} ${scr.addr || ""})
+
+## Periféricos y pines
+${pins}
+
+## Librerías necesarias
+${libLines || "- Ninguna"}
+
+## Contenido de este paquete
+- proyecto.json: configuración completa del proyecto (se puede volver a importar en MicroEngine).
+- microscript/main.ms: código MicroScript del editor (se ejecuta en el simulador).
+- firmware/main.py: firmware MicroPython para Pico / ESP32.
+- firmware/main.cpp: firmware C++ (Pico SDK / ESP-IDF).
+- arduino/${sketch}/${sketch}.ino: sketch para Arduino IDE (abrir esa carpeta o el .ino).
+
+## Cómo cargarlo
+- MicroPython: copia firmware/main.py como main.py en la placa (Thonny, mpremote o el botón "Subir código" con Chrome/Edge).
+- Arduino Uno: abre arduino/${sketch}/${sketch}.ino en Arduino IDE, compílalo y, en Chrome/Edge, usa "Subir código" con el .hex exportado (Sketch › Exportar binario compilado).
+
+Nota: MicroScript aún no se traduce automáticamente a código físico; los archivos de firmware son la versión generada a partir de la configuración.
+`;
+
+      return {
+        slug,
+        files: [
+          { name: `${slug}/README.md`, text: readme },
+          { name: `${slug}/proyecto.json`, text: JSON.stringify(state, null, 2) },
+          { name: `${slug}/microscript/main.ms`, text: state.code || "" },
+          { name: `${slug}/firmware/main.py`, text: buildFirmwareCode("py") },
+          { name: `${slug}/firmware/main.cpp`, text: buildFirmwareCode("cpp") },
+          { name: `${slug}/arduino/${sketch}/${sketch}.ino`, text: buildFirmwareCode("ino") }
+        ]
+      };
+    }
+
+    function downloadProjectBundle() {
+      try {
+        const { slug, files } = buildProjectFiles();
+        const blob = buildZip(files);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${slug}_proyecto.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        consolePrint(`Proyecto exportado: ${files.length} archivos en ${slug}_proyecto.zip`, "success");
+        showToast("Proyecto completo exportado (.zip)");
+      } catch (err) {
+        consolePrint(`Error al exportar el proyecto: ${err.message}`, "error");
+        showToast("No se pudo exportar el proyecto");
+      }
+    }
+
     function getRequiredLibraries(lang) {
       const scr = getScreen();
       const brd = getBoard();
@@ -3840,7 +3975,12 @@ ${brd.arch === "esp32" ? '    while (true) { vTaskDelay(pdMS_TO_TICKS(16)); }' :
         document.getElementById("exportTextarea").value = buildFirmwareCode(runtime.exportLang);
       };
 
-      document.getElementById("btnExportModal").onclick = () => { updateExportView(); expModal.classList.remove("hidden"); };
+      document.getElementById("btnExportModal").onclick = () => {
+        updateExportView();
+        expModal.classList.remove("hidden");
+        downloadProjectBundle();
+      };
+      document.getElementById("btnBundleProject").onclick = downloadProjectBundle;
       document.getElementById("btnCloseExportModal").onclick = () => expModal.classList.add("hidden");
       ["expTabPy","expTabCpp","expTabIno"].forEach(id => {
         document.getElementById(id).onclick = () => {
